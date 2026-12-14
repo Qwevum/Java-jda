@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class PlayCommandTest {
 
     private static String identifier(String text) {
-        return PlayCommand.toIdentifier(List.of(text.split(" ")));
+        return PlayCommand.toIdentifier(List.of(text.split(" ")), "ytsearch:");
     }
 
     @Test
@@ -21,7 +21,8 @@ class PlayCommandTest {
 
     @Test
     void plainSearchUsesSoundCloud() {
-        assertEquals("scsearch:love forever", identifier("love forever"));
+        assertEquals("ytsearch:love forever", identifier("love forever"));
+        assertEquals("scsearch:love forever", PlayCommand.toIdentifier(List.of("love", "forever"), "scsearch:"));
     }
 
     @Test
@@ -34,8 +35,8 @@ class PlayCommandTest {
 
     @Test
     void wordsWithoutColonAreASearch() {
-        assertEquals("scsearch:am i wrong", identifier("am i wrong"));
-        assertEquals("scsearch:re: stacks", identifier("re: stacks"));
+        assertEquals("ytsearch:am i wrong", identifier("am i wrong"));
+        assertEquals("ytsearch:re: stacks", identifier("re: stacks"));
     }
 
     @Test

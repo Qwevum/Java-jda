@@ -15,7 +15,6 @@ import com.sedmelluq.discord.lavaplayer.track.AudioPlaylist;
 import com.sedmelluq.discord.lavaplayer.track.AudioTrack;
 import dev.lavalink.youtube.YoutubeAudioSourceManager;
 import dev.lavalink.youtube.clients.AndroidVrWithThumbnail;
-import dev.lavalink.youtube.clients.AndroidWithThumbnail;
 import dev.lavalink.youtube.clients.ClientOptions;
 import dev.lavalink.youtube.clients.IosWithThumbnail;
 import dev.lavalink.youtube.clients.MusicWithThumbnail;
@@ -90,12 +89,13 @@ public class PlayerManager {
     }
 
     /**
-     * YouTube through youtube-source. Each client is used for what it currently does best: Android and iOS
+     * YouTube through youtube-source. Each client is used for what it currently does best: iOS
      * for playback, Android VR for playlists and Web for searching (YouTube refuses the others' streams).
      * YOUTUBE_OAUTH (see .env.example) adds a signed-in TV client, for hosts YouTube blocks.
      */
     private static YoutubeAudioSourceManager createYoutubeSource(String oauth) {
-        // YouTube rejects Android and iOS searches and playlist requests
+        // YouTube rejects iOS searches and playlist requests. (The plain Android client was removed:
+        // youtube-source reports it as broken with no known fix.)
         final ClientOptions playbackOnly = new ClientOptions();
         playbackOnly.setSearching(false);
         playbackOnly.setPlaylistLoading(false);
@@ -110,7 +110,7 @@ public class PlayerManager {
             clients.add(new Tv());
         }
 
-        clients.addAll(List.of(new AndroidWithThumbnail(playbackOnly), new IosWithThumbnail(playbackOnly),
+        clients.addAll(List.of(new IosWithThumbnail(playbackOnly),
                 new AndroidVrWithThumbnail(noPlayback), new WebWithThumbnail(noPlayback)));
 
         final YoutubeAudioSourceManager youtube = new YoutubeAudioSourceManager(true, clients.toArray(Client[]::new));

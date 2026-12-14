@@ -31,6 +31,9 @@ application {
     mainClass = 'Qwevum.television.Television'
 }
 
+// Keep 0.1.8. 0.1.9 (libdave 1.3.0) fails Discord's voice encryption handshake: the bot joins but no audio
+// is heard, and the log fills with "MLS welcome lists unrecognized user ID". Before updating, test a new
+// version by playing music in a real voice channel, because the build and tests can't catch this.
 def jdaveVersion = '0.1.8'
 
 dependencies {
@@ -53,9 +56,9 @@ dependencies {
     implementation 'com.github.topi314.lavasrc:lavasrc:4.8.3'
     // LavaSrc compiles against an older Jackson than JDA runs with. Pin one version everywhere, or editors
     // that merge the compile and runtime classpaths (VS Code) load the old one and JDA crashes on startup.
-    implementation platform('com.fasterxml.jackson:jackson-bom:2.22.2')
+    implementation platform('com.fasterxml.jackson:jackson-bom:2.22.4')
     implementation 'io.github.cdimascio:dotenv-java:3.2.0'
-    implementation 'ch.qos.logback:logback-classic:1.6.5'
+    implementation 'ch.qos.logback:logback-classic:1.6.8'
     // @Nonnull/@Nullable, the same annotations JDA uses, so editors can check null-safety. Compile-time only.
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 

@@ -35,10 +35,12 @@ public class PlayCommand implements ICommand {
         }
 
         final PlayerManager playerManager = PlayerManager.getInstance();
-        final String identifier = toIdentifier(ctx.getArgs());
+        // SoundCloud streams currently fail in LavaPlayer (it can't decode their new AAC format), so plain
+        // searches use YouTube whenever it works
+        final String identifier = toIdentifier(ctx.getArgs(), playerManager.isYoutubeReady() ? "ytsearch:" : "scsearch:");
 
         if (identifier == null) {
-            ctx.getChannel().sendMessageEmbeds(MusicEmbeds.error("Tell me what to search for, like `!play sc: never gonna give you up`")).queue();
+            ctx.getChannel().sendMessageEmbeds(MusicEmbeds.error("Tell me what to search for, like `!play yt: never gonna give you up`")).queue();
             return;
         }
 
@@ -57,10 +59,10 @@ public class PlayCommand implements ICommand {
 
     /**
      * Turns the command's words into something LavaPlayer can load: links are kept as they are, and searches
-     * go to the source named before a colon, or by default SoundCloud.
+     * go to the source named before a colon, or else the default search (like "ytsearch:").
      * Returns null when only a source was given without anything to search for.
      */
-    static String toIdentifier(List<String> args) {
+    static String toIdentifier(List<String> args, String defaultSearch) {
         final String text = String.join(" ", args).trim();
 
         if (Urls.isHttpUrl(text)) {
@@ -75,7 +77,7 @@ public class PlayCommand implements ICommand {
             return query.isEmpty() ? null : prefix + query;
         }
 
-        return "scsearch:" + text;
+        return defaultSearch + text;
     }
 
     @Override
