@@ -63,11 +63,24 @@ Copy `.env.example` to `.env` and fill it in:
 TOKEN=your-bot-token
 PREFIX=!
 OWNER_ID=your-discord-user-id
-WEBHOOK_URL=https://discord.com/api/webhooks/...
+WEBHOOK_URL=your-webhook-url
 ```
 
 **Never share your `.env` file or commit it.** It is already listed in `.gitignore`.
 The values can also be provided as normal environment variables instead.
+
+**Webhook (optional, for `!webhook`):** a webhook URL lets anyone who has it post to that channel, so
+treat it like a password: keep it only in `.env`, never in the README, code or screenshots.
+1. In Discord, open the channel's **Edit Channel** (gear icon) → **Integrations** → **Webhooks**.
+   You need the **Manage Webhooks** permission.
+2. Click **New Webhook**, give it a name, and check it points at the channel you want.
+3. Click **Copy Webhook URL** and paste it after `WEBHOOK_URL=` in your `.env` file.
+4. Restart the bot, then try `!webhook hello` in any channel. The message appears in the webhook's
+   channel with your name and avatar.
+
+If a webhook URL ever leaks (posted publicly or committed to git), go back to **Integrations** →
+**Webhooks**, **Delete Webhook**, then create a new one and update `.env`. Deleting it is the only way
+to make the old URL stop working; removing it from a file doesn't, because git history keeps old versions.
 
 **Spotify search (optional):** Spotify links work out of the box, but `!play sp: <search>` needs a free
 app from the [Spotify developer dashboard](https://developer.spotify.com/dashboard). Put its client ID
