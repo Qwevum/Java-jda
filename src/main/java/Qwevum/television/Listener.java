@@ -1,6 +1,7 @@
 package Qwevum.television;
 
 import Qwevum.television.command.commands.WelcomeCommand;
+import Qwevum.television.monitoring.DiscordAlerts;
 import Qwevum.television.music.MusicButtons;
 import Qwevum.television.music.lavaplayer.PlayerManager;
 import Qwevum.television.settings.GuildSettings;
@@ -33,6 +34,8 @@ public class Listener extends ListenerAdapter {
     @Override
     public void onReady(@Nonnull ReadyEvent event) {
         LOGGER.info("{} is ready in {} servers", event.getJDA().getSelfUser().getName(), event.getGuildTotalCount());
+        DiscordAlerts.notice("🟢 **" + event.getJDA().getSelfUser().getName() + " is online** in "
+                + event.getGuildTotalCount() + " servers.");
     }
 
     @Override

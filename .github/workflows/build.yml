@@ -24,3 +24,29 @@ jobs:
         with:
           name: Television
           path: build/libs/Television.jar
+
+      # Posts the result to Discord when the repository has a DISCORD_WEBHOOK_URL secret
+      # (Settings -> Secrets and variables -> Actions). Skipped quietly without one.
+      - name: Post the result to Discord
+        if: always()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          STATUS: ${{ job.status }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          TITLE: ${{ github.event.head_commit.message || github.event.pull_request.title }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "No DISCORD_WEBHOOK_URL secret, skipping"
+            exit 0
+          fi
+          case "$STATUS" in
+            success) ICON="✅"; TEXT="Build passed, Television.jar is ready to download" ;;
+            cancelled) ICON="⚪"; TEXT="Build cancelled" ;;
+            *) ICON="❌"; TEXT="Build failed" ;;
+          esac
+          SUBJECT=$(printf '%s' "$TITLE" | head -n 1 | cut -c1-200)
+          jq -n --arg content "$ICON **$TEXT** on \`$BRANCH\`: $SUBJECT
+          <$RUN_URL>" \
+            '{content: $content, username: "GitHub Actions", allowed_mentions: {parse: []}}' \
+            | curl -fsS -H "Content-Type: application/json" -d @- "$DISCORD_WEBHOOK_URL"

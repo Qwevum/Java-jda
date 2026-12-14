@@ -1,7 +1,10 @@
 package Qwevum.television;
 
+import Qwevum.television.monitoring.DiscordAlerts;
+import Qwevum.television.monitoring.Heartbeat;
 import Qwevum.television.music.DaveSupport;
 import Qwevum.television.settings.GuildSettings;
+import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.entities.Activity;
 import net.dv8tion.jda.api.entities.Message;
@@ -22,6 +25,9 @@ public class Television {
     private Television() {}
 
     public static void main(String[] args) {
+        // Optional: post errors to a Discord channel (see .env.example). First, so startup errors are sent too.
+        DiscordAlerts.install(Config.get("ALERT_WEBHOOK_URL"));
+
         String token = Config.get("TOKEN");
 
         if (token == null || token.isBlank()) {
@@ -45,7 +51,7 @@ public class Television {
         final GuildSettings settings = GuildSettings.load(Path.of("data", "guild-settings.json"));
 
         // createLight keeps memory use low; only voice states (needed for music) are cached
-        JDABuilder.createLight(token,
+        final JDA jda = JDABuilder.createLight(token,
                         GatewayIntent.GUILD_MEMBERS,
                         GatewayIntent.GUILD_MESSAGES,
                         GatewayIntent.MESSAGE_CONTENT,
@@ -57,5 +63,8 @@ public class Television {
                 .addEventListeners(new Listener(settings))
                 .setActivity(Activity.watching("Breaking Bad"))
                 .build();
+
+        // Optional: lets an uptime monitor alert you when the bot goes down (see .env.example)
+        Heartbeat.start(jda, Config.get("HEARTBEAT_URL"));
     }
 }

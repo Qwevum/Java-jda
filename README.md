@@ -117,19 +117,51 @@ when you update the bot, or servers go back to the defaults.
 
 ---
 
-## ☁️ Hosting on a Pterodactyl panel (e.g. Cybrancee)
+## ☁️ Hosting on a Pterodactyl panel
 
 1. Build the jar as above.
 2. In the panel's **File Manager**, upload `build/libs/Television.jar` and your `.env` file.
 3. On the **Startup** page:
    - Set the jar file name to `Television.jar`.
-   - Pick the **Java 25** Docker Image. The bot won't start on older Java versions.
+   - Pick the **Java 25** Docker Image. The bot won't start on older Java versions. Pterodactyl's
+     official Java 25 image is `ghcr.io/pterodactyl/yolks:java_25`; if your host doesn't offer Java 25,
+     ask their support to add that image.
 4. Restart the server from the **Console** page. You should see `... is ready in N servers`.
 
 To update the bot later, rebuild and upload the new `Television.jar` over the old one, then restart.
 
 **Memory:** the bot uses roughly 100–250 MB. If your plan is small (e.g. 384 MB) and the startup
 command can be edited, adding `-Xmx256M` before `-jar` keeps Java comfortably inside the limit.
+
+---
+
+## 🔔 Monitoring and alerts (optional)
+
+Three independent pieces. Use a private channel (e.g. `#bot-alerts`) for all of them, and treat every
+webhook URL like a password: keep it in `.env` or GitHub's secrets, never in code.
+
+**1. Error alerts from the bot.** Create a webhook in your alerts channel (Channel Settings →
+Integrations → Webhooks → New Webhook → Copy Webhook URL) and put it in `.env` as `ALERT_WEBHOOK_URL`.
+The bot then posts when it comes online, when it shuts down, and when something logs an error. A flood of
+errors is sent as one summary at most once a minute, so a bug can't spam the channel. Full details
+stay in `logs/television.log`.
+
+**2. "Bot is down" alerts.** Error alerts can't tell you the bot crashed, because then nothing is running
+to send them. For that:
+1. Create a free account at [Healthchecks.io](https://healthchecks.io) and add a check with a
+   **period of 5 minutes** and a **grace time of 5 minutes**.
+2. Copy the check's ping URL into `.env` as `HEARTBEAT_URL`.
+3. In Healthchecks.io, open **Integrations → Discord** and pick your alerts channel.
+
+The bot pings every 5 minutes while it's connected to Discord. If the pings stop, Healthchecks.io
+posts "down" in Discord, and "up" again when the bot is back.
+
+**3. GitHub updates.** In a second webhook (for example in `#bot-dev`):
+- **Build results:** in the GitHub repository go to Settings → Secrets and variables → Actions →
+  New repository secret, name it `DISCORD_WEBHOOK_URL` and paste the webhook URL. Every build then
+  posts ✅ passed, ❌ failed or ⚪ cancelled with a link to the run.
+- **Pushes:** in Settings → Webhooks → Add webhook, paste the same URL with `/github` added to the
+  end, set the content type to `application/json` and choose **Just the push event**.
 
 ---
 
@@ -145,6 +177,8 @@ src/main/java/Qwevum/television/
 │   ├── ICommand.java        Interface every command implements
 │   ├── CommandContext.java  The message, channel, guild and args passed to a command
 │   └── commands/            Fun & utility commands
+├── monitoring/              Discord error alerts and the uptime heartbeat
+├── settings/                Per-server settings saved in data/ (welcome channel)
 ├── music/                   Music commands
 │   ├── DaveSupport.java     Sets up encrypted (DAVE) voice, which Discord requires
 │   ├── VoiceChecks.java     Shared "are we in the same voice channel" checks
