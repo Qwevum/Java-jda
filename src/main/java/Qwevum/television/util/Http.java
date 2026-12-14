@@ -17,6 +17,35 @@ public final class Http {
 
     private Http() {}
 
+    /** Thrown (inside a CompletionException) when the server answers with a non-2xx status. */
+    public static final class StatusException extends IllegalStateException {
+        private final int status;
+
+        public StatusException(int status, String url) {
+            super("HTTP " + status + " from " + url);
+            this.status = status;
+        }
+
+        public int status() {
+            return status;
+        }
+    }
+
+    /** The HTTP status of a failed {@link #getJson} call, or -1 if it failed some other way (timeout, bad JSON). */
+    public static int statusOf(Throwable error) {
+        Throwable cause = error;
+
+        while (cause != null) {
+            if (cause instanceof StatusException e) {
+                return e.status();
+            }
+
+            cause = cause.getCause();
+        }
+
+        return -1;
+    }
+
     /** Fetches a URL and parses the body as JSON. Fails if the status isn't 2xx. */
     public static CompletableFuture<DataObject> getJson(String url) {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url))
@@ -27,7 +56,7 @@ public final class Http {
 
         return CLIENT.sendAsync(request, HttpResponse.BodyHandlers.ofString()).thenApply((response) -> {
             if (response.statusCode() / 100 != 2) {
-                throw new IllegalStateException("HTTP " + response.statusCode() + " from " + url);
+                throw new StatusException(response.statusCode(), url);
             }
 
             return DataObject.fromJson(response.body());

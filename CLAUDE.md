@@ -69,5 +69,6 @@ The package is `Qwevum.television`, with a capital Q.
   - Test any upgrade by playing music in a real voice channel.
 - **SoundCloud playback is broken upstream** ("Did not detect any supported formats", lavaplayer issue #204). It isn't a bug in this code.
 - `youtube-source` is pinned to a snapshot build on purpose. Its client list is in the `PlayerManager` constructor.
-- `!joke` and `!meme` depend on `apis.duncte123.me`, which has been down for maintenance. `!eventwaiter` is a demo command.
+- `!joke`, `!meme` and `!trivia` call free public APIs (JokeAPI, meme-api.com, Open Trivia DB) through `util/Http`, whose `statusOf` reads the HTTP status from a failed request. Open Trivia DB allows one request per 5 seconds per IP (`response_code` 5).
+- Button clicks go from `Listener.onButtonInteraction` to every handler (`MusicButtons`, `TriviaCommand.handleButton`). Each handler ignores IDs without its own prefix (`music:`, `trivia:`), so a new button feature needs its own prefix.
 - Tests use `src/test/resources/logback-test.xml`, which logs to the console only, so tests don't write to `logs/`.

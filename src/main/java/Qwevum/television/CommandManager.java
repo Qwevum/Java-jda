@@ -37,7 +37,8 @@ public class CommandManager {
         addCommand(new SeekCommand());
         addCommand(new VolumeCommand());
         addCommand(new LeaveCommand());
-        addCommand(new EventWaiterCommand());
+        addCommand(new TriviaCommand());
+        addCommand(new StatusCommand());
         addCommand(new WelcomeCommand(settings));
     }
 

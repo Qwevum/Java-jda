@@ -1,5 +1,6 @@
 package Qwevum.television;
 
+import Qwevum.television.command.commands.TriviaCommand;
 import Qwevum.television.command.commands.WelcomeCommand;
 import Qwevum.television.monitoring.DiscordAlerts;
 import Qwevum.television.music.EmptyChannelWatcher;
@@ -70,7 +71,9 @@ public class Listener extends ListenerAdapter {
 
     @Override
     public void onButtonInteraction(@Nonnull ButtonInteractionEvent event) {
+        // Each handler ignores buttons that aren't its own
         MusicButtons.handle(event);
+        TriviaCommand.handleButton(event);
     }
 
     @Override

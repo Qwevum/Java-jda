@@ -8,11 +8,12 @@
 
 ### 🎮 Fun & Utility Commands
 - `!help` – List all available commands (`!help <command>` for details)
-- `!joke` – Get a random joke
-- `!meme` – Fetch a random meme
+- `!joke` – Get a random, server-friendly joke ([JokeAPI](https://jokeapi.dev) with safe mode on). Punchlines are hidden behind a spoiler
+- `!meme [subreddit]` – Fetch a random meme ([meme-api.com](https://meme-api.com)), optionally from a subreddit like `!meme wholesomememes`. NSFW and spoiler posts are skipped
+- `!trivia [easy|medium|hard]` – Asks a multiple-choice question from the [Open Trivia Database](https://opentdb.com). Everyone picks an answer with the buttons, and after 20 seconds the bot shows the right answer and who got it
+- `!status` – Shows the bot's uptime, server count, voice connections, ping and memory use
 - `!ping` – Check bot latency
 - `!webhook <message>` – Repost your message through a webhook with your name and avatar
-- `!eventwaiter` – Small demo that waits for someone to react
 - `!welcome` – Shows where welcome and goodbye messages go. People with **Manage Server** can change it:
   `!welcome here`, `!welcome #channel`, `!welcome off`, or `!welcome reset` to go back to the default (a channel named `#general`)
 

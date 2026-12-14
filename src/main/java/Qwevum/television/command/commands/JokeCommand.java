@@ -4,7 +4,7 @@ import Qwevum.television.command.CommandContext;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.util.Embeds;
 import Qwevum.television.util.Http;
-import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import net.dv8tion.jda.api.utils.data.DataObject;
 import org.slf4j.Logger;
@@ -12,27 +12,36 @@ import org.slf4j.LoggerFactory;
 
 public class JokeCommand implements ICommand {
     private static final Logger LOGGER = LoggerFactory.getLogger(JokeCommand.class);
+    // JokeAPI (jokeapi.dev): safe mode plus every content flag blocked keeps jokes server-friendly
+    private static final String URL = "https://v2.jokeapi.dev/joke/Any"
+            + "?blacklistFlags=nsfw,religious,political,racist,sexist,explicit&safe-mode";
 
     @Override
     public void handle(CommandContext ctx) {
         final MessageChannel channel = ctx.getChannel();
 
-        Http.getJson("https://apis.duncte123.me/joke").thenAccept((json) -> {
-            if (!json.getBoolean("success", false)) {
-                throw new IllegalStateException("API returned " + json);
-            }
+        Http.getJson(URL).thenAccept((json) -> channel.sendMessageEmbeds(toEmbed(json)).queue())
+                .exceptionally((error) -> {
+                    LOGGER.warn("Joke API request failed: {}", error.toString());
+                    channel.sendMessage("I couldn't get a joke right now, try again later.").queue();
+                    return null;
+                });
+    }
 
-            final DataObject data = json.getObject("data");
-            final EmbedBuilder embed = Embeds.defaultEmbed()
-                    .setTitle(data.getString("title"), data.getString("url", null))
-                    .setDescription(data.getString("body"));
+    /** Turns a JokeAPI answer into an embed. A two-part joke hides its punchline behind a spoiler. */
+    static MessageEmbed toEmbed(DataObject json) {
+        if (json.getBoolean("error", true)) {
+            throw new IllegalStateException("JokeAPI returned an error: " + json.getString("message", "no message"));
+        }
 
-            channel.sendMessageEmbeds(embed.build()).queue();
-        }).exceptionally((error) -> {
-            LOGGER.warn("Joke API request failed: {}", error.toString());
-            channel.sendMessage("Something went wrong, try again later").queue();
-            return null;
-        });
+        final String text = json.getString("type", "").equals("twopart")
+                ? json.getString("setup") + "\n\n||" + json.getString("delivery") + "||"
+                : json.getString("joke");
+
+        return Embeds.defaultEmbed()
+                .setTitle("😂 " + json.getString("category", "Joke") + " joke")
+                .setDescription(text)
+                .build();
     }
 
     @Override
@@ -42,6 +51,6 @@ public class JokeCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Shows a random joke";
+        return "Shows a random joke.";
     }
 }
