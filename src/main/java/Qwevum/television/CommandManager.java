@@ -4,6 +4,7 @@ import Qwevum.television.command.CommandContext;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.command.commands.*;
 import Qwevum.television.music.*;
+import Qwevum.television.settings.GuildSettings;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,7 +18,7 @@ public class CommandManager {
     private static final Logger LOGGER = LoggerFactory.getLogger(CommandManager.class);
     private final List<ICommand> commands = new ArrayList<>();
 
-    public CommandManager() {
+    public CommandManager(GuildSettings settings) {
         addCommand(new PingCommand());
         addCommand(new HelpCommand(this));
         addCommand(new MemeCommand());
@@ -32,6 +33,7 @@ public class CommandManager {
         addCommand(new RepeatCommand());
         addCommand(new LeaveCommand());
         addCommand(new EventWaiterCommand());
+        addCommand(new WelcomeCommand(settings));
     }
 
     private void addCommand(ICommand cmd) {

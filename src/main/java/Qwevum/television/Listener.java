@@ -1,10 +1,12 @@
 package Qwevum.television;
 
+import Qwevum.television.command.commands.WelcomeCommand;
 import Qwevum.television.music.MusicButtons;
 import Qwevum.television.music.lavaplayer.PlayerManager;
+import Qwevum.television.settings.GuildSettings;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.User;
-import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
+import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRemoveEvent;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
@@ -15,13 +17,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.annotation.Nonnull;
-import java.util.List;
 
 
 public class Listener extends ListenerAdapter {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Listener.class);
-    private final CommandManager manager = new CommandManager();
+    private final GuildSettings settings;
+    private final CommandManager manager;
+
+    public Listener(GuildSettings settings) {
+        this.settings = settings;
+        this.manager = new CommandManager(settings);
+    }
 
     @Override
     public void onReady(@Nonnull ReadyEvent event) {
@@ -30,24 +37,24 @@ public class Listener extends ListenerAdapter {
 
     @Override
     public void onGuildMemberJoin(@Nonnull GuildMemberJoinEvent event) {
-        sendToGeneral(event.getGuild(), String.format("Welcome %s to %s",
+        sendWelcome(event.getGuild(), String.format("Welcome %s to %s",
                 event.getUser().getName(), event.getGuild().getName()));
     }
 
     @Override
     public void onGuildMemberRemove(@Nonnull GuildMemberRemoveEvent event) {
-        sendToGeneral(event.getGuild(), String.format("Goodbye %s", event.getUser().getName()));
+        sendWelcome(event.getGuild(), String.format("Goodbye %s", event.getUser().getName()));
     }
 
-    // TODO: let each server pick its own welcome channel instead of looking for "general"
-    private void sendToGeneral(Guild guild, String message) {
-        final List<TextChannel> channels = guild.getTextChannelsByName("general", true);
+    /** Posts in the channel picked with !welcome, or #general when none was picked. */
+    private void sendWelcome(Guild guild, String message) {
+        final GuildMessageChannel channel = WelcomeCommand.resolve(guild, this.settings.welcomeChannel(guild.getIdLong()));
 
-        if (channels.isEmpty() || !channels.get(0).canTalk()) {
+        if (channel == null || !channel.canTalk()) {
             return;
         }
 
-        channels.get(0).sendMessage(message).queue();
+        channel.sendMessage(message).queue();
     }
 
     @Override

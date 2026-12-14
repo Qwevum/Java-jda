@@ -1,8 +1,10 @@
 package Qwevum.television;
 
 import Qwevum.television.command.ICommand;
+import Qwevum.television.settings.GuildSettings;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -42,7 +44,7 @@ class CommandManagerTest {
 
     @Test
     void findsCommandsByNameAndAlias() {
-        CommandManager manager = new CommandManager();
+        CommandManager manager = new CommandManager(GuildSettings.load(Path.of("no-such-dir", "settings.json")));
 
         ICommand help = manager.getCommand("help");
         assertNotNull(help);

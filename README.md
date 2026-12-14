@@ -13,6 +13,8 @@
 - `!ping` – Check bot latency
 - `!webhook <message>` – Repost your message through a webhook with your name and avatar
 - `!eventwaiter` – Small demo that waits for someone to react
+- `!welcome` – Shows where welcome and goodbye messages go. People with **Manage Server** can change it:
+  `!welcome here`, `!welcome #channel`, `!welcome off`, or `!welcome reset` to go back to the default (a channel named `#general`)
 
 ### 🎵 Music Commands (LavaPlayer)
 - `!join` – Joins your voice channel
@@ -109,6 +111,9 @@ java -jar build/libs/Television.jar
 ```
 
 Run it from the folder that contains your `.env` file.
+
+The bot saves settings such as `!welcome` choices in a `data` folder next to it. Keep that folder
+when you update the bot, or servers go back to the defaults.
 
 ---
 

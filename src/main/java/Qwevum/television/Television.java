@@ -1,6 +1,7 @@
 package Qwevum.television;
 
 import Qwevum.television.music.DaveSupport;
+import Qwevum.television.settings.GuildSettings;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.entities.Activity;
 import net.dv8tion.jda.api.entities.Message;
@@ -12,6 +13,7 @@ import net.dv8tion.jda.api.utils.messages.MessageRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.Path;
 import java.util.EnumSet;
 
 public class Television {
@@ -39,6 +41,9 @@ public class Television {
     }
 
     private static void start(String token) {
+        // Settings admins change with commands (like !welcome), kept next to the jar so they survive restarts
+        final GuildSettings settings = GuildSettings.load(Path.of("data", "guild-settings.json"));
+
         // createLight keeps memory use low; only voice states (needed for music) are cached
         JDABuilder.createLight(token,
                         GatewayIntent.GUILD_MEMBERS,
@@ -49,7 +54,7 @@ public class Television {
                 .enableCache(CacheFlag.VOICE_STATE)
                 .setMemberCachePolicy(MemberCachePolicy.VOICE)
                 .setAudioModuleConfig(DaveSupport.audioModuleConfig())
-                .addEventListeners(new Listener())
+                .addEventListeners(new Listener(settings))
                 .setActivity(Activity.watching("Breaking Bad"))
                 .build();
     }

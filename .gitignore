@@ -32,3 +32,6 @@ Thumbs.db
 
 # VS Code Java build output
 /bin/
+
+# Settings the bot saves (!welcome and friends)
+/data/
