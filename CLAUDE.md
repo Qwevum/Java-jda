@@ -17,7 +17,7 @@ Gradle needs a Java 25 JDK. On this machine, set it first in Git Bash: `export J
 java -jar build/libs/Television.jar  # run the bot (needs TOKEN in .env)
 ```
 
-There is no separate lint step. The VS Code launch config builds and then runs the shadow jar with JDK 25. CI (`.github/workflows/build.yml`) runs the build on every push and PR. If the `DISCORD_WEBHOOK_URL` secret is set, it posts the result to Discord.
+While the bot is running, check changes with `./gradlew test`, not `build` or `shadowJar`. Those rewrite `build/libs/Television.jar`, which the running bot loads classes from on first use, so commands it hasn't used yet fail until it restarts. There is no separate lint step. The VS Code launch config builds and then runs the shadow jar with JDK 25. CI (`.github/workflows/build.yml`) runs the build on every push and PR. If the `DISCORD_WEBHOOK_URL` secret is set, it posts the result to Discord.
 
 ## Configuration
 
