@@ -3,6 +3,7 @@ package Qwevum.television.music;
 import Qwevum.television.command.CommandContext;
 import net.dv8tion.jda.api.entities.GuildVoiceState;
 import net.dv8tion.jda.api.entities.Member;
+import net.dv8tion.jda.api.entities.channel.middleman.AudioChannel;
 
 /** The "are we in the same voice channel?" checks shared by the music commands and panel buttons. */
 final class VoiceChecks {
@@ -25,22 +26,27 @@ final class VoiceChecks {
 
     /** Explains why the member can't control the music, or returns null when they can. */
     static String sameChannelProblem(Member self, Member member) {
-        final GuildVoiceState selfVoiceState = self.getVoiceState();
+        final AudioChannel selfChannel = channelOf(self);
 
-        if (selfVoiceState == null || !selfVoiceState.inAudioChannel()) {
+        if (selfChannel == null) {
             return "I need to be in a voice channel for this to work.";
         }
 
-        final GuildVoiceState memberVoiceState = member == null ? null : member.getVoiceState();
+        final AudioChannel memberChannel = channelOf(member);
 
-        if (memberVoiceState == null || !memberVoiceState.inAudioChannel()) {
+        if (memberChannel == null) {
             return "You need to be in a voice channel for this command to work.";
         }
 
-        if (!memberVoiceState.getChannel().equals(selfVoiceState.getChannel())) {
+        if (!memberChannel.equals(selfChannel)) {
             return "You need to be in the same voice channel as me for this to work.";
         }
 
         return null;
+    }
+
+    private static AudioChannel channelOf(Member member) {
+        final GuildVoiceState voiceState = member == null ? null : member.getVoiceState();
+        return voiceState == null ? null : voiceState.getChannel();
     }
 }

@@ -28,12 +28,12 @@ public class JoinCommand implements ICommand {
 
         final GuildVoiceState memberVoiceState = ctx.getMember().getVoiceState();
 
-        if (memberVoiceState == null || !memberVoiceState.inAudioChannel()) {
+        final AudioChannel memberChannel = memberVoiceState == null ? null : memberVoiceState.getChannel();
+
+        if (memberChannel == null) {
             channel.sendMessageEmbeds(MusicEmbeds.error("You need to be in a voice channel for this command to work.")).queue();
             return;
         }
-
-        final AudioChannel memberChannel = memberVoiceState.getChannel();
 
         if (!self.hasPermission(memberChannel, Permission.VOICE_CONNECT, Permission.VOICE_SPEAK)) {
             channel.sendMessageEmbeds(MusicEmbeds.error("I don't have permission to join and speak in that voice channel.")).queue();

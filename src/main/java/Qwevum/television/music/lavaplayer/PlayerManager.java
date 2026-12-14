@@ -43,6 +43,7 @@ public class PlayerManager {
     private final boolean youtubeReady;
     private final boolean spotifySearchReady;
 
+    @SuppressWarnings("deprecation") // names LavaPlayer's old YouTube source only to leave it out
     private PlayerManager() {
         final String youtubeOauth = Config.get("YOUTUBE_OAUTH", "");
         final String spotifyId = Config.get("SPOTIFY_CLIENT_ID", "");

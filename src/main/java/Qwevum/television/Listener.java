@@ -11,10 +11,10 @@ import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.events.session.ReadyEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
-import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.annotation.Nonnull;
 import java.util.List;
 
 
@@ -24,18 +24,18 @@ public class Listener extends ListenerAdapter {
     private final CommandManager manager = new CommandManager();
 
     @Override
-    public void onReady(@NotNull ReadyEvent event) {
+    public void onReady(@Nonnull ReadyEvent event) {
         LOGGER.info("{} is ready in {} servers", event.getJDA().getSelfUser().getName(), event.getGuildTotalCount());
     }
 
     @Override
-    public void onGuildMemberJoin(@NotNull GuildMemberJoinEvent event) {
+    public void onGuildMemberJoin(@Nonnull GuildMemberJoinEvent event) {
         sendToGeneral(event.getGuild(), String.format("Welcome %s to %s",
                 event.getUser().getName(), event.getGuild().getName()));
     }
 
     @Override
-    public void onGuildMemberRemove(@NotNull GuildMemberRemoveEvent event) {
+    public void onGuildMemberRemove(@Nonnull GuildMemberRemoveEvent event) {
         sendToGeneral(event.getGuild(), String.format("Goodbye %s", event.getUser().getName()));
     }
 
@@ -51,12 +51,12 @@ public class Listener extends ListenerAdapter {
     }
 
     @Override
-    public void onButtonInteraction(@NotNull ButtonInteractionEvent event) {
+    public void onButtonInteraction(@Nonnull ButtonInteractionEvent event) {
         MusicButtons.handle(event);
     }
 
     @Override
-    public void onMessageReceived(@NotNull MessageReceivedEvent event) {
+    public void onMessageReceived(@Nonnull MessageReceivedEvent event) {
         User user = event.getAuthor();
 
         if (user.isBot() || event.isWebhookMessage() || !event.isFromGuild()) {

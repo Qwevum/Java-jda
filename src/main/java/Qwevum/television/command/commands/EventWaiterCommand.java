@@ -2,6 +2,8 @@ package Qwevum.television.command.commands;
 
 import Qwevum.television.command.CommandContext;
 import Qwevum.television.command.ICommand;
+import net.dv8tion.jda.api.entities.Member;
+import net.dv8tion.jda.api.entities.UserSnowflake;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import net.dv8tion.jda.api.entities.emoji.Emoji;
 import net.dv8tion.jda.api.events.message.react.MessageReactionAddEvent;
@@ -20,11 +22,15 @@ public class EventWaiterCommand implements ICommand {
 
             // JDA's built-in replacement for JDA-Utilities' EventWaiter
             ctx.getJDA().listenOnce(MessageReactionAddEvent.class)
-                    .filter((e) -> e.getMessageIdLong() == message.getIdLong()
-                            && e.getMember() != null && !e.getMember().getUser().isBot())
+                    .filter((e) -> e.getMessageIdLong() == message.getIdLong() && !isBot(e.getMember()))
                     .timeout(Duration.ofSeconds(5), () -> channel.sendMessage("You waited too long.").queue())
-                    .subscribe((e) -> channel.sendMessageFormat("%s was the first to react", e.getMember().getAsMention()).queue());
+                    .subscribe((e) -> channel.sendMessageFormat("%s was the first to react",
+                            UserSnowflake.fromId(e.getUserIdLong()).getAsMention()).queue());
         });
+    }
+
+    private static boolean isBot(Member member) {
+        return member == null || member.getUser().isBot();
     }
 
     @Override

@@ -67,10 +67,13 @@ public class MusicPanel {
             }
 
             final PanelMessage old = this.message.getAndSet(new PanelMessage(channel.getIdLong(), sent.getIdLong()));
-            final GuildMessageChannel oldChannel = old == null ? null : channel(old.channelId());
 
-            if (oldChannel != null) {
-                oldChannel.deleteMessageById(old.messageId()).queue(null, IGNORE);
+            if (old != null) {
+                final GuildMessageChannel oldChannel = channel(old.channelId());
+
+                if (oldChannel != null) {
+                    oldChannel.deleteMessageById(old.messageId()).queue(null, IGNORE);
+                }
             }
         });
     }
@@ -79,9 +82,14 @@ public class MusicPanel {
     public void refresh() {
         final AudioTrack track = this.musicManager.audioPlayer.getPlayingTrack();
         final PanelMessage current = this.message.get();
-        final GuildMessageChannel channel = current == null ? null : channel(current.channelId());
 
-        if (track == null || channel == null) {
+        if (track == null || current == null) {
+            return;
+        }
+
+        final GuildMessageChannel channel = channel(current.channelId());
+
+        if (channel == null) {
             return;
         }
 
@@ -102,7 +110,12 @@ public class MusicPanel {
         this.version.incrementAndGet();
 
         final PanelMessage current = this.message.getAndSet(null);
-        final GuildMessageChannel channel = current == null ? null : channel(current.channelId());
+
+        if (current == null) {
+            return;
+        }
+
+        final GuildMessageChannel channel = channel(current.channelId());
 
         if (channel == null) {
             return;
