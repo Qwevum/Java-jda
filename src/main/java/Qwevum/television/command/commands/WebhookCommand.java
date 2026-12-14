@@ -8,11 +8,17 @@ import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.WebhookClient;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
+import net.dv8tion.jda.api.exceptions.ErrorResponseException;
+import net.dv8tion.jda.api.requests.ErrorResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.EnumSet;
 import java.util.List;
 
 public class WebhookCommand implements ICommand {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(WebhookCommand.class);
 
     private IncomingWebhookClient client;
 
@@ -40,7 +46,20 @@ public class WebhookCommand implements ICommand {
                 .setAvatarUrl(member.getEffectiveAvatar().getUrl(512).replace(".gif", ".png"))
                 // Stops people using the webhook to ping @everyone or roles
                 .setAllowedMentions(EnumSet.noneOf(Message.MentionType.class))
-                .queue();
+                .queue(null, error -> {
+                    if (error instanceof ErrorResponseException e
+                            && e.getErrorResponse() == ErrorResponse.UNKNOWN_WEBHOOK) {
+                        // The webhook was deleted in Discord. Forget it so a fixed .env is
+                        // picked up after a restart, and tell the user instead of a stack trace.
+                        forgetClient();
+                        LOGGER.warn("WEBHOOK_URL points to a webhook that no longer exists. Update it in .env.");
+                        channel.sendMessage("The webhook in WEBHOOK_URL no longer exists in Discord. "
+                                + "Create a new one and put its URL in the bot's .env file, then restart the bot.").queue();
+                    } else {
+                        LOGGER.warn("Could not send the webhook message: {}", error.getMessage());
+                        channel.sendMessage("Couldn't send the webhook message. Try again in a moment.").queue();
+                    }
+                });
     }
 
     private synchronized IncomingWebhookClient getClient(CommandContext ctx) {
@@ -55,6 +74,10 @@ public class WebhookCommand implements ICommand {
         }
 
         return client;
+    }
+
+    private synchronized void forgetClient() {
+        client = null;
     }
 
     @Override
