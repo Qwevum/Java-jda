@@ -49,6 +49,7 @@ The package is `Qwevum.television`, with a capital Q.
   - When YouTube is available, plain search text becomes `ytsearch:`. Otherwise it becomes `scsearch:`.
   - `MusicPanel` posts an embed with buttons. `Listener.onButtonInteraction` sends button clicks to `MusicButtons`, which acts only on IDs that start with `MusicPanel.BUTTON_PREFIX`.
   - `VoiceChecks` holds the shared voice-channel checks.
+  - `EmptyChannelWatcher` runs on every `GuildVoiceUpdateEvent` from `Listener`. When the bot's channel has no listeners left (other bots don't count), it pauses the music. It resumes if someone returns within 3 minutes and otherwise leaves the channel.
 - **DAVE voice encryption**: Discord requires end-to-end encrypted voice, which JDAVE implements through a native library.
   - `DaveSupport` loads it. If the library can't be loaded, the bot still starts, but the music commands refuse to run.
   - The jar manifest sets `Enable-Native-Access: ALL-UNNAMED` for JDAVE.

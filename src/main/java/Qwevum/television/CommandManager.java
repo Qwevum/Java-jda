@@ -31,6 +31,11 @@ public class CommandManager {
         addCommand(new SkipCommand());
         addCommand(new QueueCommand());
         addCommand(new RepeatCommand());
+        addCommand(new RemoveCommand());
+        addCommand(new MoveCommand());
+        addCommand(new ClearCommand());
+        addCommand(new SeekCommand());
+        addCommand(new VolumeCommand());
         addCommand(new LeaveCommand());
         addCommand(new EventWaiterCommand());
         addCommand(new WelcomeCommand(settings));

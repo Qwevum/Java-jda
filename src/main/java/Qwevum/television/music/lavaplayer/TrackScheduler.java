@@ -114,6 +114,71 @@ public class TrackScheduler extends AudioEventAdapter {
         return tracks.size();
     }
 
+    /** Removes the queued track at a 1-based position, as !queue numbers them. Returns it, or null if there is none. */
+    public AudioTrack remove(int position) {
+        final AudioTrack track = trackAt(position);
+
+        // Removes this exact track object, even if the same song is queued twice
+        return track != null && this.queue.removeFirstOccurrence(track) ? track : null;
+    }
+
+    /**
+     * Moves the queued track at one 1-based position to another, clamped to the end of the queue.
+     * Returns the moved track, or null if there is no track at the first position.
+     */
+    public AudioTrack move(int from, int to) {
+        synchronized (this.queue) {
+            final List<AudioTrack> tracks = new ArrayList<>();
+
+            this.queue.drainTo(tracks);
+
+            final AudioTrack moved = moveItem(tracks, from - 1, to - 1) ? tracks.get(Math.min(to, tracks.size()) - 1) : null;
+
+            // Put them back in front, so anything queued while this ran stays at the end
+            for (int i = tracks.size() - 1; i >= 0; i--) {
+                this.queue.addFirst(tracks.get(i));
+            }
+
+            return moved;
+        }
+    }
+
+    /** Empties the queue but keeps the current song playing. Returns how many tracks were removed. */
+    public int clearQueue() {
+        final List<AudioTrack> removed = new ArrayList<>();
+
+        this.queue.drainTo(removed);
+        return removed.size();
+    }
+
+    private AudioTrack trackAt(int position) {
+        if (position < 1) {
+            return null;
+        }
+
+        int index = 1;
+
+        for (AudioTrack track : this.queue) {
+            if (index++ == position) {
+                return track;
+            }
+        }
+
+        return null;
+    }
+
+    /** Moves an item between 0-based indexes, clamping the target to the end. Returns false if {@code from} is out of range. */
+    static <T> boolean moveItem(List<T> items, int from, int to) {
+        if (from < 0 || from >= items.size() || to < 0) {
+            return false;
+        }
+
+        final T item = items.remove(from);
+
+        items.add(Math.min(to, items.size()), item);
+        return true;
+    }
+
     /** Stops playback and resets the queue, history and player settings. */
     public void clear() {
         this.fallingBack = null;

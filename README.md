@@ -25,11 +25,19 @@
 - `!stop` – Stops playback and clears the queue
 - `!repeat` – Toggles repeat mode
 - `!nowplaying` – Moves the music panel for the current track to the bottom of the chat
+- `!remove <number>` – Removes a song from the queue, using its number from `!queue`
+- `!move <from> <to>` – Moves a song to another place in the queue, e.g. `!move 5 1` to play song 5 next
+- `!clear` – Empties the queue but keeps the current song playing
+- `!seek <time>` – Jumps to a time in the current song: `!seek 1:30`, or `!seek +30` / `!seek -10` to jump forward or back
+- `!volume [0-150]` – Shows or sets the volume
 
 Whenever a song starts, the bot posts a **music panel** embed showing who requested it, how long it is
 and who made it, with buttons for volume down/up, back, pause/resume, skip, shuffle, loop, stop,
 AutoPlay (when the queue runs out, keeps playing similar songs from the last song's YouTube Mix, like YouTube Music's radio or Spotify's autoplay) and the playlist. Only
 people in the bot's voice channel can use the buttons.
+
+If everyone leaves the bot's voice channel, it pauses the music. If someone comes back within
+3 minutes it carries on playing; otherwise it leaves the channel. Other bots don't count as listeners.
 
 > **Why Java 25?** Since March 2026 Discord only accepts end-to-end encrypted (DAVE) voice
 > connections. The library that implements this ([JDAVE](https://github.com/MinnDevelopment/jdave))

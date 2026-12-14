@@ -26,4 +26,29 @@ public final class TimeFormat {
 
         return minutes > 0 ? String.format("%dm %ds", minutes, seconds) : seconds + "s";
     }
+
+    /**
+     * Reads a time like "90" (seconds), "1:30" or "1:02:03" and returns it in milliseconds,
+     * or -1 if it isn't a valid time. Minutes and seconds after the first part must be under 60.
+     */
+    public static long parse(String text) {
+        if (text == null || !text.matches("\\d{1,6}(:\\d{1,2}){0,2}")) {
+            return -1;
+        }
+
+        final String[] parts = text.split(":");
+        long seconds = 0;
+
+        for (int i = 0; i < parts.length; i++) {
+            final long value = Long.parseLong(parts[i]);
+
+            if (i > 0 && value >= 60) {
+                return -1;
+            }
+
+            seconds = seconds * 60 + value;
+        }
+
+        return TimeUnit.SECONDS.toMillis(seconds);
+    }
 }

@@ -2,6 +2,7 @@ package Qwevum.television;
 
 import Qwevum.television.command.commands.WelcomeCommand;
 import Qwevum.television.monitoring.DiscordAlerts;
+import Qwevum.television.music.EmptyChannelWatcher;
 import Qwevum.television.music.MusicButtons;
 import Qwevum.television.music.lavaplayer.PlayerManager;
 import Qwevum.television.settings.GuildSettings;
@@ -10,6 +11,7 @@ import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRemoveEvent;
+import net.dv8tion.jda.api.events.guild.voice.GuildVoiceUpdateEvent;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.events.session.ReadyEvent;
@@ -25,6 +27,7 @@ public class Listener extends ListenerAdapter {
     private static final Logger LOGGER = LoggerFactory.getLogger(Listener.class);
     private final GuildSettings settings;
     private final CommandManager manager;
+    private final EmptyChannelWatcher emptyChannelWatcher = new EmptyChannelWatcher();
 
     public Listener(GuildSettings settings) {
         this.settings = settings;
@@ -58,6 +61,11 @@ public class Listener extends ListenerAdapter {
         }
 
         channel.sendMessage(message).queue();
+    }
+
+    @Override
+    public void onGuildVoiceUpdate(@Nonnull GuildVoiceUpdateEvent event) {
+        this.emptyChannelWatcher.check(event.getGuild());
     }
 
     @Override
