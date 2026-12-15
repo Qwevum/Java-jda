@@ -1,84 +1,107 @@
 package Qwevum.television;
 
-import com.jagrosh.jdautilities.commons.waiter.EventWaiter;
-import me.duncte123.botcommons.BotCommons;
-import net.dv8tion.jda.api.entities.TextChannel;
+import Qwevum.television.command.commands.TriviaCommand;
+import Qwevum.television.command.commands.WelcomeCommand;
+import Qwevum.television.monitoring.DiscordAlerts;
+import Qwevum.television.music.EmptyChannelWatcher;
+import Qwevum.television.music.MusicButtons;
+import Qwevum.television.music.SongRequests;
+import Qwevum.television.music.lavaplayer.PlayerManager;
+import Qwevum.television.settings.GuildSettings;
+import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.User;
-import net.dv8tion.jda.api.events.ReadyEvent;
+import net.dv8tion.jda.api.entities.channel.middleman.GuildMessageChannel;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
-import net.dv8tion.jda.api.events.guild.member.GuildMemberLeaveEvent;
+import net.dv8tion.jda.api.events.guild.member.GuildMemberRemoveEvent;
+import net.dv8tion.jda.api.events.guild.voice.GuildVoiceUpdateEvent;
+import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
+import net.dv8tion.jda.api.events.session.ReadyEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
-import org.jetbrains.annotations.NotNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import java.util.List;
+import javax.annotation.Nonnull;
 
 
 public class Listener extends ListenerAdapter {
 
-    //private static final Logger LOGGER = (Logger) LoggerFactory.getLogger(Listener.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(Listener.class);
+    private final GuildSettings settings;
     private final CommandManager manager;
+    private final SongRequests songRequests;
+    private final EmptyChannelWatcher emptyChannelWatcher = new EmptyChannelWatcher();
 
-    public Listener(EventWaiter waiter){
-        manager = new CommandManager(waiter);
+    public Listener(GuildSettings settings) {
+        this.settings = settings;
+        this.manager = new CommandManager(settings);
+        this.songRequests = new SongRequests(settings);
     }
 
     @Override
-    public void onReady(@NotNull ReadyEvent event) {
-        System.out.printf("%#s is ready", event.getJDA().getSelfUser());
+    public void onReady(@Nonnull ReadyEvent event) {
+        LOGGER.info("{} is ready in {} servers", event.getJDA().getSelfUser().getName(), event.getGuildTotalCount());
+        DiscordAlerts.notice("🟢 **" + event.getJDA().getSelfUser().getName() + " is online** in "
+                + event.getGuildTotalCount() + " servers.");
     }
 
     @Override
-    public void onGuildMemberJoin(@NotNull GuildMemberJoinEvent event) {
-        final List<TextChannel> dontDoThis = event.getGuild().getTextChannelsByName("general", true);
+    public void onGuildMemberJoin(@Nonnull GuildMemberJoinEvent event) {
+        sendWelcome(event.getGuild(), String.format("Welcome %s to %s",
+                event.getUser().getName(), event.getGuild().getName()));
+    }
 
-        if (dontDoThis.isEmpty()) {
+    @Override
+    public void onGuildMemberRemove(@Nonnull GuildMemberRemoveEvent event) {
+        sendWelcome(event.getGuild(), String.format("Goodbye %s", event.getUser().getName()));
+    }
+
+    /** Posts in the channel picked with !welcome, or #general when none was picked. */
+    private void sendWelcome(Guild guild, String message) {
+        final GuildMessageChannel channel = WelcomeCommand.resolve(guild, this.settings.welcomeChannel(guild.getIdLong()));
+
+        if (channel == null || !channel.canTalk()) {
             return;
         }
 
-        final TextChannel pleaseDontDoThisAtAll = dontDoThis.get(0);
-
-        final String useGuildSpecificSettingsInstead = String.format("Welcome %s to %s",
-                event.getMember().getUser().getAsTag(), event.getGuild().getName());
-
-        pleaseDontDoThisAtAll.sendMessage(useGuildSpecificSettingsInstead).queue();
+        channel.sendMessage(message).queue();
     }
 
     @Override
-    public void onGuildMemberLeave(@NotNull GuildMemberLeaveEvent event) {
-        final List<TextChannel> dontDoThis = event.getGuild().getTextChannelsByName("general", true);
-
-        if (dontDoThis.isEmpty()) {
-            return;
-        }
-
-        final TextChannel pleaseDontDoThisAtAll = dontDoThis.get(0);
-
-        final String useGuildSpecificSettingsInstead = String.format("Goodbye %s",
-                event.getMember().getUser().getAsTag());
-
-        pleaseDontDoThisAtAll.sendMessage(useGuildSpecificSettingsInstead).queue();
+    public void onGuildVoiceUpdate(@Nonnull GuildVoiceUpdateEvent event) {
+        this.emptyChannelWatcher.check(event.getGuild());
     }
 
     @Override
-    public void onMessageReceived(@NotNull MessageReceivedEvent event) {
+    public void onButtonInteraction(@Nonnull ButtonInteractionEvent event) {
+        // Each handler ignores buttons that aren't its own
+        MusicButtons.handle(event);
+        TriviaCommand.handleButton(event);
+    }
+
+    @Override
+    public void onMessageReceived(@Nonnull MessageReceivedEvent event) {
         User user = event.getAuthor();
 
-        if (user.isBot() || event.isWebhookMessage()){
+        if (user.isBot() || event.isWebhookMessage() || !event.isFromGuild()) {
             return;
         }
 
-        String prefix = Config.get("prefix");
+        String prefix = Config.prefix();
         String raw = event.getMessage().getContentRaw();
 
         if (raw.equalsIgnoreCase(prefix + "shutdown")
-                && user.getId().equals(Config.get("owner_id"))){
-            BotCommons.shutdown(event.getJDA());
+                && user.getId().equals(Config.get("owner_id"))) {
+            LOGGER.info("Shutdown requested by owner");
+            event.getJDA().shutdown();
+            PlayerManager.getInstance().shutdown();
             return;
         }
 
-        if (raw.startsWith(prefix)){
-            manager.handle(event);
+        if (songRequests.handle(event, prefix)) {
+            return;
         }
+
+        manager.handle(event, prefix);
     }
 }
