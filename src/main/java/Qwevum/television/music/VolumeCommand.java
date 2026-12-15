@@ -2,6 +2,7 @@ package Qwevum.television.music;
 
 import Qwevum.television.Config;
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.music.lavaplayer.GuildMusicManager;
 import Qwevum.television.music.lavaplayer.PlayerManager;
@@ -50,7 +51,26 @@ public class VolumeCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "shows or changes the music volume.\n" +
-                "Usage: `" + Config.prefix() + "volume [0-" + MusicPanel.MAX_VOLUME + "]`";
+        return "Shows the volume, or sets it from 0 to " + MusicPanel.MAX_VOLUME + ". 100 is normal.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Shows or changes the volume";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.PLAYING;
+    }
+
+    @Override
+    public List<String> getUsage() {
+        return List.of("volume [0-" + MusicPanel.MAX_VOLUME + "]");
+    }
+
+    @Override
+    public List<String> getExamples() {
+        return List.of("volume", "volume 50");
     }
 }

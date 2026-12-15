@@ -5,6 +5,7 @@ import Qwevum.television.command.commands.WelcomeCommand;
 import Qwevum.television.monitoring.DiscordAlerts;
 import Qwevum.television.music.EmptyChannelWatcher;
 import Qwevum.television.music.MusicButtons;
+import Qwevum.television.music.SongRequests;
 import Qwevum.television.music.lavaplayer.PlayerManager;
 import Qwevum.television.settings.GuildSettings;
 import net.dv8tion.jda.api.entities.Guild;
@@ -28,11 +29,13 @@ public class Listener extends ListenerAdapter {
     private static final Logger LOGGER = LoggerFactory.getLogger(Listener.class);
     private final GuildSettings settings;
     private final CommandManager manager;
+    private final SongRequests songRequests;
     private final EmptyChannelWatcher emptyChannelWatcher = new EmptyChannelWatcher();
 
     public Listener(GuildSettings settings) {
         this.settings = settings;
         this.manager = new CommandManager(settings);
+        this.songRequests = new SongRequests(settings);
     }
 
     @Override
@@ -92,6 +95,10 @@ public class Listener extends ListenerAdapter {
             LOGGER.info("Shutdown requested by owner");
             event.getJDA().shutdown();
             PlayerManager.getInstance().shutdown();
+            return;
+        }
+
+        if (songRequests.handle(event, prefix)) {
             return;
         }
 

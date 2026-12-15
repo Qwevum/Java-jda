@@ -22,15 +22,19 @@ import dev.lavalink.youtube.clients.Tv;
 import dev.lavalink.youtube.clients.WebWithThumbnail;
 import dev.lavalink.youtube.clients.skeleton.Client;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.channel.middleman.MessageChannel;
 import net.dv8tion.jda.api.utils.MarkdownSanitizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class PlayerManager {
@@ -149,7 +153,20 @@ public class PlayerManager {
     }
 
     public void loadAndPlay(MessageChannel channel, Guild guild, String trackUrl, long requesterId) {
+        loadAndPlay(channel, guild, trackUrl, requesterId, null);
+    }
+
+    /**
+     * Loads a link or search and queues it. With a {@code replyLifetime}, the "added" and error replies delete
+     * themselves after that long, which keeps a song request channel tidy.
+     */
+    public void loadAndPlay(MessageChannel channel, Guild guild, String trackUrl, long requesterId, Duration replyLifetime) {
         final GuildMusicManager musicManager = this.getMusicManager(guild);
+        final Consumer<MessageEmbed> reply = (embed) -> channel.sendMessageEmbeds(embed).queue((sent) -> {
+            if (replyLifetime != null) {
+                sent.delete().queueAfter(replyLifetime.toMillis(), TimeUnit.MILLISECONDS, null, (error) -> {});
+            }
+        });
 
         // The music panel follows whichever channel music was last requested in
         musicManager.panel.setChannel(channel.getIdLong());
@@ -175,11 +192,11 @@ public class PlayerManager {
                     return;
                 }
 
-                channel.sendMessageEmbeds(MusicEmbeds.base()
+                reply.accept(MusicEmbeds.base()
                         .setAuthor("Added playlist to queue")
                         .setDescription(String.format("Added `%d` tracks from **%s**",
                                 tracks.size(), MarkdownSanitizer.escape(playlist.getName())))
-                        .build()).queue();
+                        .build());
 
                 for (final AudioTrack track : tracks) {
                     track.setUserData(requesterId);
@@ -191,13 +208,13 @@ public class PlayerManager {
 
             @Override
             public void noMatches() {
-                channel.sendMessageEmbeds(MusicEmbeds.error("I couldn't find anything for that.")).queue();
+                reply.accept(MusicEmbeds.error("I couldn't find anything for that."));
             }
 
             @Override
             public void loadFailed(FriendlyException exception) {
                 LOGGER.warn("Failed to load {}", trackUrl, exception);
-                channel.sendMessageEmbeds(MusicEmbeds.error("I couldn't play that: " + exception.getMessage())).queue();
+                reply.accept(MusicEmbeds.error("I couldn't play that: " + exception.getMessage()));
             }
 
             private void add(AudioTrack track) {
@@ -205,7 +222,7 @@ public class PlayerManager {
 
                 // A track that starts right away gets the music panel instead of an "added" message
                 if (!musicManager.scheduler.queue(track)) {
-                    channel.sendMessageEmbeds(MusicEmbeds.added(track, musicManager.scheduler.queue.size())).queue();
+                    reply.accept(MusicEmbeds.added(track, musicManager.scheduler.queue.size()));
                     musicManager.panel.refresh();
                 }
             }

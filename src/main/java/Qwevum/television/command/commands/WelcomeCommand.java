@@ -2,6 +2,7 @@ package Qwevum.television.command.commands;
 
 import Qwevum.television.Config;
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.settings.GuildSettings;
 import Qwevum.television.settings.WelcomeChannel;
@@ -138,8 +139,21 @@ public class WelcomeCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Shows or changes where welcome and goodbye messages go (changing needs Manage Server)\n"
-                + "Usage: " + usage() + "\n"
-                + "`reset` goes back to the default, a channel named #general.";
+        return "Shows where welcome and goodbye messages go. People with Manage Server can change it: `here` uses this channel, `off` turns them off, and `reset` goes back to the default, a channel named #general.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Picks where welcome and goodbye messages go";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.SETTINGS;
+    }
+
+    @Override
+    public List<String> getUsage() {
+        return List.of("welcome", "welcome here", "welcome #channel", "welcome off", "welcome reset");
     }
 }

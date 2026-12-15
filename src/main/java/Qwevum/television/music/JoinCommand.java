@@ -1,6 +1,8 @@
 package Qwevum.television.music;
 
+import Qwevum.television.Config;
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.GuildVoiceState;
@@ -51,6 +53,16 @@ public class JoinCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Makes the bot join your voice channel";
+        return "Joins your voice channel. You usually don't need this: `" + Config.prefix() + "play` joins by itself.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Joins your voice channel";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.PLAYING;
     }
 }

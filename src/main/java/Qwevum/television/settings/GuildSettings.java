@@ -10,11 +10,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.OptionalLong;
+import java.util.Set;
 
 /**
  * Per-server settings that admins change with commands, kept in a small JSON file so they survive restarts:
- * <pre>{"guilds": {"server id": {"welcome": "channel id" or "off"}}}</pre>
+ * <pre>{"guilds": {"server id": {"welcome": "channel id" or "off", "music": "channel id"}}}</pre>
  * Servers that never changed anything aren't in the file.
  */
 public final class GuildSettings {
@@ -23,6 +26,8 @@ public final class GuildSettings {
 
     private final Path file;
     private final Map<Long, WelcomeChannel> welcome = new HashMap<>();
+    // The song request channel of each server that set one
+    private final Map<Long, Long> music = new HashMap<>();
 
     private GuildSettings(Path file) {
         this.file = file;
@@ -44,19 +49,24 @@ public final class GuildSettings {
                     .optObject("guilds").orElseGet(DataObject::empty);
 
             for (String guildId : guilds.keys()) {
-                final String value = guilds.getObject(guildId).getString("welcome", null);
+                final DataObject guild = guilds.getObject(guildId);
+                final String welcome = guild.getString("welcome", null);
+                final String music = guild.getString("music", null);
 
-                if (value == null) {
-                    continue;
+                if (welcome != null) {
+                    settings.welcome.put(Long.parseLong(guildId),
+                            welcome.equals(OFF) ? WelcomeChannel.OFF : WelcomeChannel.chosen(Long.parseLong(welcome)));
                 }
 
-                settings.welcome.put(Long.parseLong(guildId),
-                        value.equals(OFF) ? WelcomeChannel.OFF : WelcomeChannel.chosen(Long.parseLong(value)));
+                if (music != null) {
+                    settings.music.put(Long.parseLong(guildId), Long.parseLong(music));
+                }
             }
 
-            LOGGER.info("Loaded settings for {} servers from {}", settings.welcome.size(), file);
+            LOGGER.info("Loaded settings for {} servers from {}", guilds.keys().size(), file);
         } catch (Exception e) {
             settings.welcome.clear();
+            settings.music.clear();
             final Path backup = file.resolveSibling(file.getFileName() + ".broken");
             LOGGER.error("Couldn't read {}, starting with default settings. The old file was copied to {}",
                     file, backup, e);
@@ -86,11 +96,44 @@ public final class GuildSettings {
         save();
     }
 
+    /** The server's song request channel, if it set one. */
+    public synchronized OptionalLong musicChannel(long guildId) {
+        final Long channelId = this.music.get(guildId);
+        return channelId == null ? OptionalLong.empty() : OptionalLong.of(channelId);
+    }
+
+    /** Sets the server's song request channel, or turns it off with an empty value, and saves the file. */
+    public synchronized void setMusicChannel(long guildId, OptionalLong channelId) throws IOException {
+        if (channelId.isPresent()) {
+            this.music.put(guildId, channelId.getAsLong());
+        } else {
+            this.music.remove(guildId);
+        }
+
+        save();
+    }
+
     private void save() throws IOException {
         final DataObject guilds = DataObject.empty();
+        final Set<Long> guildIds = new HashSet<>(this.welcome.keySet());
 
-        this.welcome.forEach((guildId, channel) -> guilds.put(Long.toString(guildId), DataObject.empty().put("welcome",
-                channel instanceof WelcomeChannel.Chosen chosen ? Long.toString(chosen.channelId()) : OFF)));
+        guildIds.addAll(this.music.keySet());
+
+        for (long guildId : guildIds) {
+            final DataObject guild = DataObject.empty();
+            final WelcomeChannel welcome = this.welcome.get(guildId);
+            final Long music = this.music.get(guildId);
+
+            if (welcome != null) {
+                guild.put("welcome", welcome instanceof WelcomeChannel.Chosen chosen ? Long.toString(chosen.channelId()) : OFF);
+            }
+
+            if (music != null) {
+                guild.put("music", Long.toString(music));
+            }
+
+            guilds.put(Long.toString(guildId), guild);
+        }
 
         final Path parent = this.file.toAbsolutePath().getParent();
 

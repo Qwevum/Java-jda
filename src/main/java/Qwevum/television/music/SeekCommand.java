@@ -2,11 +2,14 @@ package Qwevum.television.music;
 
 import Qwevum.television.Config;
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.music.lavaplayer.GuildMusicManager;
 import Qwevum.television.music.lavaplayer.PlayerManager;
 import Qwevum.television.util.TimeFormat;
 import com.sedmelluq.discord.lavaplayer.track.AudioTrack;
+
+import java.util.List;
 
 public class SeekCommand implements ICommand {
     @Override
@@ -61,7 +64,26 @@ public class SeekCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "jumps to a time in the current song.\n" +
-                "Usage: `" + Config.prefix() + "seek 1:30`, `" + Config.prefix() + "seek +30` or `" + Config.prefix() + "seek -10`";
+        return "Jumps to a time in the current song. Give a time like `1:30`, or `+30` / `-10` to jump forward or back that many seconds.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Jumps to a time in the song";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.PLAYING;
+    }
+
+    @Override
+    public List<String> getUsage() {
+        return List.of("seek <time>");
+    }
+
+    @Override
+    public List<String> getExamples() {
+        return List.of("seek 1:30", "seek +30", "seek -10");
     }
 }

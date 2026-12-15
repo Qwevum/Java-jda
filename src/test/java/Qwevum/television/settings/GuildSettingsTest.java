@@ -5,6 +5,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.OptionalLong;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -56,5 +57,34 @@ class GuildSettingsTest {
 
         assertEquals(WelcomeChannel.GENERAL, settings.welcomeChannel(SERVER));
         assertEquals("{ this is not json", Files.readString(dir.resolve("settings.json.broken")));
+    }
+
+    @Test
+    void musicChannelIsSavedAlongsideTheWelcomeChannel() throws Exception {
+        Path file = dir.resolve("settings.json");
+        GuildSettings settings = GuildSettings.load(file);
+
+        assertEquals(OptionalLong.empty(), settings.musicChannel(SERVER));
+
+        settings.setWelcomeChannel(SERVER, WelcomeChannel.chosen(333L));
+        settings.setMusicChannel(SERVER, OptionalLong.of(444L));
+        settings.setMusicChannel(OTHER_SERVER, OptionalLong.of(555L));
+
+        GuildSettings reloaded = GuildSettings.load(file);
+        assertEquals(WelcomeChannel.chosen(333L), reloaded.welcomeChannel(SERVER));
+        assertEquals(OptionalLong.of(444L), reloaded.musicChannel(SERVER));
+        assertEquals(OptionalLong.of(555L), reloaded.musicChannel(OTHER_SERVER));
+        assertEquals(WelcomeChannel.GENERAL, reloaded.welcomeChannel(OTHER_SERVER));
+    }
+
+    @Test
+    void turningTheMusicChannelOffForgetsIt() throws Exception {
+        Path file = dir.resolve("settings.json");
+        GuildSettings settings = GuildSettings.load(file);
+
+        settings.setMusicChannel(SERVER, OptionalLong.of(444L));
+        settings.setMusicChannel(SERVER, OptionalLong.empty());
+
+        assertEquals(OptionalLong.empty(), GuildSettings.load(file).musicChannel(SERVER));
     }
 }

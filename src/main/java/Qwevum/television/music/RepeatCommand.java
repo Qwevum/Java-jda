@@ -1,6 +1,7 @@
 package Qwevum.television.music;
 
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.music.lavaplayer.GuildMusicManager;
 import Qwevum.television.music.lavaplayer.PlayerManager;
@@ -30,6 +31,16 @@ public class RepeatCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Loops the current song";
+        return "Turns repeat on or off. While it's on, the current song starts again when it ends.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Repeats the current song";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.PLAYING;
     }
 }

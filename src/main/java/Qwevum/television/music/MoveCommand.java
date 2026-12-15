@@ -2,10 +2,13 @@ package Qwevum.television.music;
 
 import Qwevum.television.Config;
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.music.lavaplayer.GuildMusicManager;
 import Qwevum.television.music.lavaplayer.PlayerManager;
 import com.sedmelluq.discord.lavaplayer.track.AudioTrack;
+
+import java.util.List;
 
 public class MoveCommand implements ICommand {
     @Override
@@ -45,7 +48,26 @@ public class MoveCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "moves a song to another place in the queue.\n" +
-                "Usage: `" + Config.prefix() + "move [from] [to]`";
+        return "Moves a song to another place in the queue, using the numbers from `" + Config.prefix() + "queue`. Moving a song to 1 plays it next.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Changes the order of the queue";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.QUEUE;
+    }
+
+    @Override
+    public List<String> getUsage() {
+        return List.of("move <from> <to>");
+    }
+
+    @Override
+    public List<String> getExamples() {
+        return List.of("move 5 1");
     }
 }

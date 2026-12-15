@@ -40,8 +40,11 @@ The package is `Qwevum.television`, with a capital Q.
   4. Starts `Heartbeat`.
 - **Commands**:
   - `Listener` sends guild messages to `CommandManager`. `CommandManager` parses the prefix and arguments and looks up an `ICommand` by name or alias.
-  - To add a command, implement `ICommand` (`handle`, `getName`, `getHelp`, optional `getAliases`) and register it in the `CommandManager` constructor. Duplicate names throw an exception.
-  - `!help` lists everything that is registered.
+  - To add a command, implement `ICommand` and register it in the `CommandManager` constructor. Duplicate names throw an exception.
+    - Required: `handle`, `getName` and `getHelp` (a full description).
+    - For `!help`: `getCategory` (a `HelpCategory` section), `getSummary` (one line for the list), `getUsage` and `getExamples`. Write usage and examples without the prefix, like `"move <from> <to>"`; `HelpCommand` adds the configured prefix.
+    - `HelpCommandTest` fails if a command is left in `HelpCategory.OTHER` or the `!help` embed goes over Discord's limits.
+  - `!help` builds one embed with a field per `HelpCategory`, plus a fixed "Music features" field. `!help <command>` shows the description, usage, examples and aliases, and suggests close names for typos.
   - The general commands are in `command/commands/`. The music commands are in `music/`.
 - **Music**:
   - `PlayerManager` is a singleton that holds one `GuildMusicManager` per guild: an audio player, a `TrackScheduler` and an `AudioPlayerSendHandler`.
@@ -49,6 +52,7 @@ The package is `Qwevum.television`, with a capital Q.
   - When YouTube is available, plain search text becomes `ytsearch:`. Otherwise it becomes `scsearch:`.
   - `MusicPanel` posts an embed with buttons. `Listener.onButtonInteraction` sends button clicks to `MusicButtons`, which acts only on IDs that start with `MusicPanel.BUTTON_PREFIX`.
   - `VoiceChecks` holds the shared voice-channel checks.
+  - `SongRequests` runs before `CommandManager` in `Listener.onMessageReceived`. In a server's request channel (`GuildSettings.musicChannel`), it plays any message that doesn't start with the prefix, joining the sender's voice channel if needed. It calls `PlayerManager.loadAndPlay` with a reply lifetime, so the bot's replies delete themselves. Both it and `!play` join the sender's voice channel through `VoiceChecks.joinProblem` when the bot isn't in one.
   - `EmptyChannelWatcher` runs on every `GuildVoiceUpdateEvent` from `Listener`. When the bot's channel has no listeners left (other bots don't count), it pauses the music. It resumes if someone returns within 3 minutes and otherwise leaves the channel.
 - **DAVE voice encryption**: Discord requires end-to-end encrypted voice, which JDAVE implements through a native library.
   - `DaveSupport` loads it. If the library can't be loaded, the bot still starts, but the music commands refuse to run.

@@ -1,6 +1,7 @@
 package Qwevum.television.music;
 
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.music.lavaplayer.GuildMusicManager;
 import Qwevum.television.music.lavaplayer.PlayerManager;
@@ -33,6 +34,16 @@ public class NowPlayingCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Shows the music panel for the current song.";
+        return "Posts the music panel for the current song again, at the bottom of the chat.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Brings the music panel back to the bottom of the chat";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.PLAYING;
     }
 }

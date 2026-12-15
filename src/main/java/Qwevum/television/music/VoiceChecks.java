@@ -1,6 +1,8 @@
 package Qwevum.television.music;
 
 import Qwevum.television.command.CommandContext;
+import net.dv8tion.jda.api.Permission;
+import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.GuildVoiceState;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.channel.middleman.AudioChannel;
@@ -42,6 +44,31 @@ final class VoiceChecks {
             return "You need to be in the same voice channel as me for this to work.";
         }
 
+        return null;
+    }
+
+    /**
+     * Joins the member's voice channel if the bot isn't in one yet, so they can play a song. Returns why they
+     * can't, or null when they can.
+     */
+    static String joinProblem(Guild guild, Member member) {
+        final Member self = guild.getSelfMember();
+
+        if (channelOf(self) != null) {
+            return sameChannelProblem(self, member);
+        }
+
+        final AudioChannel memberChannel = channelOf(member);
+
+        if (memberChannel == null) {
+            return "Join a voice channel first, then ask for your song again.";
+        }
+
+        if (!self.hasPermission(memberChannel, Permission.VOICE_CONNECT, Permission.VOICE_SPEAK)) {
+            return "I don't have permission to join and speak in your voice channel.";
+        }
+
+        guild.getAudioManager().openAudioConnection(memberChannel);
         return null;
     }
 

@@ -2,6 +2,7 @@ package Qwevum.television.music;
 
 import Qwevum.television.Config;
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.music.lavaplayer.GuildMusicManager;
 import Qwevum.television.music.lavaplayer.PlayerManager;
@@ -49,7 +50,26 @@ public class RemoveCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "removes a song from the queue.\n" +
-                "Usage: `" + Config.prefix() + "remove [number from " + Config.prefix() + "queue]`";
+        return "Takes a song out of the queue, using its number from `" + Config.prefix() + "queue`.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Takes a song out of the queue";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.QUEUE;
+    }
+
+    @Override
+    public List<String> getUsage() {
+        return List.of("remove <number>");
+    }
+
+    @Override
+    public List<String> getExamples() {
+        return List.of("remove 3");
     }
 }

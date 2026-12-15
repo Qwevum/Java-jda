@@ -2,6 +2,7 @@ package Qwevum.television.command.commands;
 
 import Qwevum.television.Config;
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.util.Embeds;
 import Qwevum.television.util.Http;
@@ -256,8 +257,26 @@ public class TriviaCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Asks a multiple-choice trivia question. Everyone can answer; results show after "
-                + ROUND_TIME.toSeconds() + " seconds.\n" +
-                "Usage: `" + Config.prefix() + "trivia [easy|medium|hard]`";
+        return "Asks a multiple-choice question from the Open Trivia Database. Everyone answers with the buttons, and only your first pick counts. After " + ROUND_TIME.toSeconds() + " seconds I show the right answer and who got it.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "A question for everyone. Answer with the buttons";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.FUN;
+    }
+
+    @Override
+    public List<String> getUsage() {
+        return List.of("trivia [easy|medium|hard]");
+    }
+
+    @Override
+    public List<String> getExamples() {
+        return List.of("trivia", "trivia hard");
     }
 }

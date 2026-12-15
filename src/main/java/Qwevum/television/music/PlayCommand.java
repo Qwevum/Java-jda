@@ -1,6 +1,7 @@
 package Qwevum.television.music;
 
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.music.lavaplayer.PlayerManager;
 import Qwevum.television.util.Urls;
@@ -50,7 +51,11 @@ public class PlayCommand implements ICommand {
             return;
         }
 
-        if (!VoiceChecks.inSameChannel(ctx)) {
+        // Joins the author's voice channel when the bot isn't in one yet
+        final String problem = VoiceChecks.joinProblem(ctx.getGuild(), ctx.getMember());
+
+        if (problem != null) {
+            ctx.getChannel().sendMessageEmbeds(MusicEmbeds.error(problem)).queue();
             return;
         }
 
@@ -87,8 +92,27 @@ public class PlayCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Plays a song from YouTube, SoundCloud, Spotify or Apple Music\n" +
-                "Usage: " + USAGE + "\n" +
-                "`yt:` YouTube, `sc:` SoundCloud, `sp:` Spotify, `am:` Apple Music";
+        return "Plays a song, playlist or album from YouTube, SoundCloud, Spotify or Apple Music, or searches YouTube. If I'm not in a voice channel, I join yours.\n"
+                + "Start a search with `yt:` (YouTube), `sc:` (SoundCloud), `sp:` (Spotify) or `am:` (Apple Music) to pick where to search.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Plays from YouTube, Spotify, Apple Music or SoundCloud, and joins your voice channel if I'm not in one";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.PLAYING;
+    }
+
+    @Override
+    public List<String> getUsage() {
+        return List.of("play <link or search>", "play <yt:|sc:|sp:|am:> <search>");
+    }
+
+    @Override
+    public List<String> getExamples() {
+        return List.of("play never gonna give you up", "play am: blinding lights", "play https://open.spotify.com/track/...");
     }
 }

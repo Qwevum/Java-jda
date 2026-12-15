@@ -1,6 +1,7 @@
 package Qwevum.television.music;
 
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.music.lavaplayer.GuildMusicManager;
 import Qwevum.television.music.lavaplayer.PlayerManager;
@@ -29,6 +30,16 @@ public class LeaveCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Leaves voice channel that the bot is in.";
+        return "Stops the music and leaves the voice channel.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Leaves the voice channel";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.PLAYING;
     }
 }

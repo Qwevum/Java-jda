@@ -1,6 +1,7 @@
 package Qwevum.television.command.commands;
 
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.util.Embeds;
 import Qwevum.television.util.TimeFormat;
@@ -42,6 +43,16 @@ public class StatusCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Shows the bot's uptime, servers, ping and memory use.";
+        return "Shows my uptime, how many servers and voice channels I'm in, my ping and memory use.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Uptime, servers, ping and memory";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.INFO;
     }
 }

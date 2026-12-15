@@ -1,6 +1,7 @@
 package Qwevum.television.command.commands;
 
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.util.Embeds;
 import Qwevum.television.util.Http;
@@ -51,6 +52,16 @@ public class JokeCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Shows a random joke.";
+        return "Tells a random joke from JokeAPI, with safe mode on. Two-part jokes hide the punchline behind a spoiler.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "A random clean joke (the punchline is a spoiler)";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.FUN;
     }
 }

@@ -2,6 +2,7 @@ package Qwevum.television.command.commands;
 
 import Qwevum.television.Config;
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import net.dv8tion.jda.api.entities.IncomingWebhookClient;
 import net.dv8tion.jda.api.entities.Member;
@@ -87,7 +88,26 @@ public class WebhookCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Send a webhook message as your name\n" +
-                "Usage: `!webhook [message]`";
+        return "Reposts your message through a webhook, showing your name and avatar.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Reposts your message with your name and avatar";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.FUN;
+    }
+
+    @Override
+    public List<String> getUsage() {
+        return List.of("webhook <message>");
+    }
+
+    @Override
+    public List<String> getExamples() {
+        return List.of("webhook hello everyone");
     }
 }

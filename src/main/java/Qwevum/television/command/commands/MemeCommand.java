@@ -2,6 +2,7 @@ package Qwevum.television.command.commands;
 
 import Qwevum.television.Config;
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.util.Embeds;
 import Qwevum.television.util.Http;
@@ -88,7 +89,26 @@ public class MemeCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Shows a random meme, from any meme subreddit or the one you name.\n" +
-                "Usage: `" + Config.prefix() + "meme [subreddit]`";
+        return "Posts a random meme from Reddit, from the popular meme subreddits or the one you name. NSFW and spoiler posts are skipped.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "A random meme, optionally from a subreddit";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.FUN;
+    }
+
+    @Override
+    public List<String> getUsage() {
+        return List.of("meme [subreddit]");
+    }
+
+    @Override
+    public List<String> getExamples() {
+        return List.of("meme", "meme wholesomememes");
     }
 }

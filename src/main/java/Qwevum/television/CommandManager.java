@@ -36,6 +36,8 @@ public class CommandManager {
         addCommand(new ClearCommand());
         addCommand(new SeekCommand());
         addCommand(new VolumeCommand());
+        addCommand(new HistoryCommand());
+        addCommand(new MusicChannelCommand(settings));
         addCommand(new LeaveCommand());
         addCommand(new TriviaCommand());
         addCommand(new StatusCommand());

@@ -1,6 +1,8 @@
 package Qwevum.television.music;
 
+import Qwevum.television.Config;
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.music.lavaplayer.GuildMusicManager;
 import Qwevum.television.music.lavaplayer.PlayerManager;
@@ -28,6 +30,16 @@ public class StopCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Stops the current song and clears the queue.";
+        return "Stops the music and empties the queue. I stay in the voice channel; use `" + Config.prefix() + "leave` to make me go.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Stops the music and empties the queue";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.PLAYING;
     }
 }

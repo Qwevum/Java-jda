@@ -1,6 +1,7 @@
 package Qwevum.television.music;
 
 import Qwevum.television.command.CommandContext;
+import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.music.lavaplayer.GuildMusicManager;
 import Qwevum.television.music.lavaplayer.PlayerManager;
@@ -32,6 +33,16 @@ public class ClearCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "empties the queue but keeps the current song playing.";
+        return "Empties the queue but keeps the current song playing.";
+    }
+
+    @Override
+    public String getSummary() {
+        return "Empties the queue but keeps the current song playing";
+    }
+
+    @Override
+    public HelpCategory getCategory() {
+        return HelpCategory.QUEUE;
     }
 }

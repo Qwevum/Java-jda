@@ -179,7 +179,7 @@ public class TrackScheduler extends AudioEventAdapter {
         return true;
     }
 
-    /** Stops playback and resets the queue, history and player settings. */
+    /** Stops playback and resets the queue and player settings. The history is kept, for !history and the Back button. */
     public void clear() {
         this.fallingBack = null;
         this.repeating = false;
@@ -187,9 +187,14 @@ public class TrackScheduler extends AudioEventAdapter {
         this.queue.clear();
         this.player.setPaused(false);
         this.player.stopTrack();
+    }
 
+    /** The songs that finished playing, newest first. */
+    public List<AudioTrack> history() {
         synchronized (this.history) {
-            this.history.clear();
+            final List<AudioTrack> newestFirst = new ArrayList<>(this.history);
+            Collections.reverse(newestFirst);
+            return newestFirst;
         }
     }
 
