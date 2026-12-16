@@ -26,7 +26,6 @@ public class CommandManager {
         addCommand(new PingCommand());
         addCommand(new HelpCommand(this));
         addCommand(new MemeCommand());
-        addCommand(new WebhookCommand());
         addCommand(new JokeCommand());
         addCommand(new JoinCommand());
         addCommand(new PlayCommand());

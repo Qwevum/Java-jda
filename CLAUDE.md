@@ -23,7 +23,6 @@ While the bot is running, check changes with `./gradlew test`, not `build` or `s
 
 `Config.get(key)` reads `.env` through dotenv-java, falls back to real environment variables, and upper-cases the key. `.env.example` documents every key:
 - `TOKEN`, `OWNER_ID` and `PREFIX`
-- `WEBHOOK_URL`, used by `!webhook`
 - optional Spotify and YouTube OAuth keys, and `LYRICS_CONTACT` for LRCLIB
 - `ALERT_WEBHOOK_URL` and `HEARTBEAT_URL`, for monitoring
 

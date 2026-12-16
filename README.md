@@ -75,7 +75,6 @@ songs play from their YouTube match when there is one. That's an upstream proble
 - `!joke` – A random, server-friendly joke ([JokeAPI](https://jokeapi.dev) with safe mode on). Punchlines are hidden behind a spoiler
 - `!meme [subreddit]` – A random meme ([meme-api.com](https://meme-api.com)), optionally from a subreddit like
   `!meme wholesomememes`. NSFW and spoiler posts are skipped
-- `!webhook <message>` – Reposts your message through a webhook with your name and avatar (needs `WEBHOOK_URL`, see below)
 
 ### ⚙️ Server settings
 Anyone can see these settings; changing them needs the **Manage Server** permission.
@@ -118,8 +117,7 @@ The invite asks for only what the bot uses:
 purpose: granted there, it would let the bot delete messages in every channel. `!musicchannel` reminds you
 if it's missing.
 
-The bot never needs Administrator. `!webhook` uses a webhook you create yourself, so the bot doesn't need
-Manage Webhooks either.
+The bot never needs Administrator or Manage Webhooks.
 
 If the bot was added before these permissions were set, an admin can tick the missing ones on the bot's
 role in Server Settings → Roles, or add the bot again with the link above.
@@ -158,7 +156,6 @@ PREFIX=!
 OWNER_ID=your-discord-user-id
 
 # Optional
-#WEBHOOK_URL=
 #SPOTIFY_CLIENT_ID=
 #SPOTIFY_CLIENT_SECRET=
 #YOUTUBE_OAUTH=
@@ -176,19 +173,6 @@ cleanly. `!shutdown` isn't listed in `!help`.
 
 **Never share your `.env` file or commit it.** It is already listed in `.gitignore`.
 The values can also be provided as normal environment variables instead.
-
-**Webhook (optional, for `!webhook`):** a webhook URL lets anyone who has it post to that channel, so
-treat it like a password: keep it only in `.env`, never in the README, code or screenshots.
-1. In Discord, open the channel's **Edit Channel** (gear icon) → **Integrations** → **Webhooks**.
-   You need the **Manage Webhooks** permission.
-2. Click **New Webhook**, give it a name, and check it points at the channel you want.
-3. Click **Copy Webhook URL** and paste it after `WEBHOOK_URL=` in your `.env` file.
-4. Restart the bot, then try `!webhook hello` in any channel. The message appears in the webhook's
-   channel with your name and avatar.
-
-If a webhook URL ever leaks (posted publicly or committed to git), go back to **Integrations** →
-**Webhooks**, **Delete Webhook**, then create a new one and update `.env`. Deleting it is the only way
-to make the old URL stop working; removing it from a file doesn't, because git history keeps old versions.
 
 **Spotify search (optional):** Spotify links work out of the box, but `!play sp: <search>` needs a free
 app from the [Spotify developer dashboard](https://developer.spotify.com/dashboard). Put its client ID
@@ -253,7 +237,10 @@ command can be edited, adding `-Xmx256M` before `-jar` keeps Java comfortably in
 ## 🔔 Monitoring and alerts (optional)
 
 Three independent pieces. Use a private channel (e.g. `#bot-alerts`) for all of them, and treat every
-webhook URL like a password: keep it in `.env` or GitHub's secrets, never in code.
+webhook URL like a password: keep it in `.env` or GitHub's secrets, never in code or screenshots. If one
+ever leaks (posted publicly or committed to git), open the channel's **Integrations** → **Webhooks**,
+**Delete Webhook**, then create a new one and update `.env`. Deleting it is the only way to make the old
+URL stop working; removing it from a file doesn't, because git history keeps old versions.
 
 **1. Error alerts from the bot.** Create a webhook in your alerts channel (Channel Settings →
 Integrations → Webhooks → New Webhook → Copy Webhook URL) and put it in `.env` as `ALERT_WEBHOOK_URL`.
