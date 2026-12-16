@@ -10,7 +10,6 @@ import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -81,7 +80,7 @@ public class HelpCommand implements ICommand {
             }
 
             // The things the music player does without a command go right after the music commands
-            if (category == HelpCategory.QUEUE) {
+            if (category == HelpCategory.SONG_INFO) {
                 embed.addField("🎛️ Music features", musicFeatures(prefix), false);
             }
         }
@@ -90,12 +89,16 @@ public class HelpCommand implements ICommand {
     }
 
     private static String musicFeatures(String prefix) {
-        return "• **Music panel**: every song gets a panel with buttons for pause, skip, back, shuffle, loop, "
-                + "volume, stop and the playlist\n"
+        return "• **Music panel**: every song gets a panel with buttons for pause, skip, back, shuffle, loop "
+                + "(song or whole queue), volume, stop and the playlist. 🎤 Lyrics shows them just to you, "
+                + "and 📌 Save song sends the song to your DMs\n"
                 + "• **AutoPlay**: when the queue runs out, I keep playing similar songs\n"
                 + "• **Song request channel**: in the channel set with `" + prefix + "musicchannel`, "
                 + "just type a song name. No command needed\n"
-                + "• If everyone leaves, I pause. If nobody comes back within 3 minutes, I leave";
+                + "• **Saved playlists**: `" + prefix + "playlist save` keeps the queue to play again any time\n"
+                + "• **Picks up after a restart**: the song, queue and position come back when I do\n"
+                + "• If everyone leaves, I pause. If nobody comes back within 3 minutes, I leave, unless `"
+                + prefix + "247` is on, which also brings me back to the channel after a restart";
     }
 
     /** {@code !help <command>}: what one command does, how to type it, and examples. */
@@ -127,7 +130,7 @@ public class HelpCommand implements ICommand {
 
     /**
      * Command names close to a mistyped one: names that start with it, or are at most a couple of letters
-     * off from it or from one of their aliases. Closest first, at most three.
+     * off from it or from one of their aliases. Only the closest matches, at most three.
      */
     static List<String> suggest(String search, List<ICommand> commands) {
         final String typed = search.toLowerCase(Locale.ROOT);
@@ -144,8 +147,11 @@ public class HelpCommand implements ICommand {
             }
         }
 
+        // Only the closest matches, so short aliases like "pl" don't crowd out the obvious one
+        final int closest = found.stream().mapToInt(Suggestion::distance).min().orElse(0);
+
         return found.stream()
-                .sorted(Comparator.comparingInt(Suggestion::distance))
+                .filter((suggestion) -> suggestion.distance() == closest)
                 .limit(3)
                 .map(Suggestion::name)
                 .toList();

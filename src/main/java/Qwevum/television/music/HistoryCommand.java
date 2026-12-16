@@ -70,6 +70,6 @@ public class HistoryCommand implements ICommand {
 
     @Override
     public HelpCategory getCategory() {
-        return HelpCategory.QUEUE;
+        return HelpCategory.SONG_INFO;
     }
 }

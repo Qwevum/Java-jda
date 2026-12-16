@@ -44,6 +44,6 @@ public class NowPlayingCommand implements ICommand {
 
     @Override
     public HelpCategory getCategory() {
-        return HelpCategory.PLAYING;
+        return HelpCategory.SONG_INFO;
     }
 }

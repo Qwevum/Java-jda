@@ -1,6 +1,7 @@
 package Qwevum.television.music;
 
 import Qwevum.television.music.lavaplayer.GuildMusicManager;
+import Qwevum.television.music.lavaplayer.LoopMode;
 import com.sedmelluq.discord.lavaplayer.player.AudioPlayer;
 import com.sedmelluq.discord.lavaplayer.track.AudioTrack;
 import com.sedmelluq.discord.lavaplayer.track.AudioTrackInfo;
@@ -43,6 +44,15 @@ public class MusicPanel {
     /** Sets the text channel the panel is posted in, normally the one the last !play came from. */
     public void setChannel(long channelId) {
         this.channelId = channelId;
+    }
+
+    /** The text channel the panel is posted in, or 0 if none was set yet. */
+    public long channelId() {
+        return this.channelId;
+    }
+
+    public JDA jda() {
+        return this.jda;
     }
 
     public boolean isCurrent(long messageId) {
@@ -136,7 +146,7 @@ public class MusicPanel {
 
         final String status = String.format("Volume %d%% • Loop %s • AutoPlay %s • %d queued",
                 player.getVolume(),
-                this.musicManager.scheduler.repeating ? "On" : "Off",
+                this.musicManager.scheduler.loop.label(),
                 this.musicManager.scheduler.autoPlay ? "On" : "Off",
                 this.musicManager.scheduler.queue.size());
 
@@ -154,6 +164,7 @@ public class MusicPanel {
     public List<ActionRow> buttons() {
         final AudioPlayer player = this.musicManager.audioPlayer;
         final boolean paused = player.isPaused();
+        final LoopMode loop = this.musicManager.scheduler.loop;
 
         return List.of(
                 ActionRow.of(
@@ -164,10 +175,13 @@ public class MusicPanel {
                         button("up", "Up", "🔊", false).withDisabled(player.getVolume() >= MAX_VOLUME)),
                 ActionRow.of(
                         button("shuffle", "Shuffle", "🔀", false),
-                        button("loop", "Loop", "🔁", this.musicManager.scheduler.repeating),
+                        button("loop", loop == LoopMode.OFF ? "Loop" : "Loop " + loop.label(), loop.emoji(), loop != LoopMode.OFF),
                         button("stop", "Stop", "⏹️", false),
                         button("autoplay", "AutoPlay", "♾️", this.musicManager.scheduler.autoPlay),
-                        button("playlist", "Playlist", "📜", false)));
+                        button("playlist", "Playlist", "📜", false)),
+                ActionRow.of(
+                        button("lyrics", "Lyrics", "🎤", false),
+                        button("grab", "Save song", "📌", false)));
     }
 
     /** Buttons that are switched on are shown in green. */

@@ -19,6 +19,10 @@ public class CommandManager {
     private final List<ICommand> commands = new ArrayList<>();
 
     public CommandManager(GuildSettings settings) {
+        this(settings, new EmptyChannelWatcher(settings));
+    }
+
+    public CommandManager(GuildSettings settings, EmptyChannelWatcher emptyChannelWatcher) {
         addCommand(new PingCommand());
         addCommand(new HelpCommand(this));
         addCommand(new MemeCommand());
@@ -26,11 +30,18 @@ public class CommandManager {
         addCommand(new JokeCommand());
         addCommand(new JoinCommand());
         addCommand(new PlayCommand());
+        addCommand(new PlayNextCommand());
         addCommand(new StopCommand());
         addCommand(new NowPlayingCommand());
         addCommand(new SkipCommand());
         addCommand(new QueueCommand());
         addCommand(new RepeatCommand());
+        addCommand(new LoopCommand());
+        addCommand(new SkipToCommand());
+        addCommand(new ShuffleCommand());
+        addCommand(new PlaylistCommand());
+        addCommand(new LyricsCommand());
+        addCommand(new GrabCommand());
         addCommand(new RemoveCommand());
         addCommand(new MoveCommand());
         addCommand(new ClearCommand());
@@ -38,6 +49,7 @@ public class CommandManager {
         addCommand(new VolumeCommand());
         addCommand(new HistoryCommand());
         addCommand(new MusicChannelCommand(settings));
+        addCommand(new AlwaysOnCommand(settings, emptyChannelWatcher));
         addCommand(new LeaveCommand());
         addCommand(new TriviaCommand());
         addCommand(new StatusCommand());
@@ -49,6 +61,12 @@ public class CommandManager {
 
         if (nameFound) {
             throw new IllegalArgumentException("A command with this name is already present.");
+        }
+
+        for (String alias : cmd.getAliases()) {
+            if (getCommand(alias) != null) {
+                throw new IllegalArgumentException("The alias " + alias + " of " + cmd.getName() + " is already taken.");
+            }
         }
 
         commands.add(cmd);

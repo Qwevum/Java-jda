@@ -1,11 +1,14 @@
 package Qwevum.television.music;
 
+import Qwevum.television.Config;
 import Qwevum.television.command.CommandContext;
 import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.music.lavaplayer.GuildMusicManager;
+import Qwevum.television.music.lavaplayer.LoopMode;
 import Qwevum.television.music.lavaplayer.PlayerManager;
 
+/** {@code !repeat}: a shortcut that turns song loop on or off. {@code !loop} has the other modes. */
 public class RepeatCommand implements ICommand {
     @Override
     public void handle(CommandContext ctx) {
@@ -14,14 +17,8 @@ public class RepeatCommand implements ICommand {
         }
 
         final GuildMusicManager musicManager = PlayerManager.getInstance().getMusicManager(ctx.getGuild());
-        final boolean newRepeating = !musicManager.scheduler.repeating;
 
-        musicManager.scheduler.repeating = newRepeating;
-
-        musicManager.panel.refresh();
-
-        ctx.getChannel().sendMessageEmbeds(MusicEmbeds.info(
-                "🔁 The player has been set to **" + (newRepeating ? "repeating" : "not repeating") + "**")).queue();
+        LoopCommand.set(ctx, musicManager, musicManager.scheduler.loop == LoopMode.SONG ? LoopMode.OFF : LoopMode.SONG);
     }
 
     @Override
@@ -31,7 +28,8 @@ public class RepeatCommand implements ICommand {
 
     @Override
     public String getHelp() {
-        return "Turns repeat on or off. While it's on, the current song starts again when it ends.";
+        return "Turns song loop on or off. While it's on, the current song starts again when it ends. "
+                + "Use `" + Config.prefix() + "loop queue` to repeat the whole queue instead.";
     }
 
     @Override

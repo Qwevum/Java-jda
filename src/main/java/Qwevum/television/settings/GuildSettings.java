@@ -1,11 +1,11 @@
 package Qwevum.television.settings;
 
+import Qwevum.television.util.JsonFiles;
 import net.dv8tion.jda.api.utils.data.DataObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -17,7 +17,7 @@ import java.util.Set;
 
 /**
  * Per-server settings that admins change with commands, kept in a small JSON file so they survive restarts:
- * <pre>{"guilds": {"server id": {"welcome": "channel id" or "off", "music": "channel id"}}}</pre>
+ * <pre>{"guilds": {"server id": {"welcome": "channel id" or "off", "music": "channel id", "always_on": true}}}</pre>
  * Servers that never changed anything aren't in the file.
  */
 public final class GuildSettings {
@@ -28,6 +28,8 @@ public final class GuildSettings {
     private final Map<Long, WelcomeChannel> welcome = new HashMap<>();
     // The song request channel of each server that set one
     private final Map<Long, Long> music = new HashMap<>();
+    // Servers with 24/7 mode on: the bot stays in voice when it's empty and rejoins after a restart
+    private final Set<Long> alwaysOn = new HashSet<>();
 
     private GuildSettings(Path file) {
         this.file = file;
@@ -61,12 +63,17 @@ public final class GuildSettings {
                 if (music != null) {
                     settings.music.put(Long.parseLong(guildId), Long.parseLong(music));
                 }
+
+                if (guild.getBoolean("always_on", false)) {
+                    settings.alwaysOn.add(Long.parseLong(guildId));
+                }
             }
 
             LOGGER.info("Loaded settings for {} servers from {}", guilds.keys().size(), file);
         } catch (Exception e) {
             settings.welcome.clear();
             settings.music.clear();
+            settings.alwaysOn.clear();
             final Path backup = file.resolveSibling(file.getFileName() + ".broken");
             LOGGER.error("Couldn't read {}, starting with default settings. The old file was copied to {}",
                     file, backup, e);
@@ -113,11 +120,28 @@ public final class GuildSettings {
         save();
     }
 
+    /** Whether the server has 24/7 mode on. */
+    public synchronized boolean isAlwaysOn(long guildId) {
+        return this.alwaysOn.contains(guildId);
+    }
+
+    /** Turns 24/7 mode on or off for the server and saves the file. */
+    public synchronized void setAlwaysOn(long guildId, boolean on) throws IOException {
+        if (on) {
+            this.alwaysOn.add(guildId);
+        } else {
+            this.alwaysOn.remove(guildId);
+        }
+
+        save();
+    }
+
     private void save() throws IOException {
         final DataObject guilds = DataObject.empty();
         final Set<Long> guildIds = new HashSet<>(this.welcome.keySet());
 
         guildIds.addAll(this.music.keySet());
+        guildIds.addAll(this.alwaysOn);
 
         for (long guildId : guildIds) {
             final DataObject guild = DataObject.empty();
@@ -132,23 +156,14 @@ public final class GuildSettings {
                 guild.put("music", Long.toString(music));
             }
 
+            if (this.alwaysOn.contains(guildId)) {
+                guild.put("always_on", true);
+            }
+
             guilds.put(Long.toString(guildId), guild);
         }
 
-        final Path parent = this.file.toAbsolutePath().getParent();
-
-        if (parent != null) {
-            Files.createDirectories(parent);
-        }
-
-        // Write a temporary file first, so a crash halfway through never leaves a half-written settings file
-        final Path temp = this.file.resolveSibling(this.file.getFileName() + ".tmp");
-        Files.writeString(temp, DataObject.empty().put("guilds", guilds).toPrettyString());
-
-        try {
-            Files.move(temp, this.file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(temp, this.file, StandardCopyOption.REPLACE_EXISTING);
-        }
+        // Written to a temporary file first, so a crash halfway through never leaves a half-written settings file
+        JsonFiles.write(this.file, DataObject.empty().put("guilds", guilds).toPrettyString());
     }
 }

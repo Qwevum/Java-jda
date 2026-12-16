@@ -48,9 +48,14 @@ public final class Http {
 
     /** Fetches a URL and parses the body as JSON. Fails if the status isn't 2xx. */
     public static CompletableFuture<DataObject> getJson(String url) {
+        return get(url, "Television Discord Bot").thenApply(DataObject::fromJson);
+    }
+
+    /** Fetches a URL as text, naming the bot with the given User-Agent. Fails if the status isn't 2xx. */
+    public static CompletableFuture<String> get(String url, String userAgent) {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url))
                 .timeout(Duration.ofSeconds(10))
-                .header("User-Agent", "Television Discord Bot")
+                .header("User-Agent", userAgent)
                 .header("Accept", "application/json")
                 .build();
 
@@ -59,7 +64,7 @@ public final class Http {
                 throw new StatusException(response.statusCode(), url);
             }
 
-            return DataObject.fromJson(response.body());
+            return response.body();
         });
     }
 }

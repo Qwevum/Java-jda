@@ -1,9 +1,11 @@
 package Qwevum.television.music;
 
+import Qwevum.television.Config;
 import Qwevum.television.command.CommandContext;
 import Qwevum.television.command.HelpCategory;
 import Qwevum.television.command.ICommand;
 import Qwevum.television.music.lavaplayer.PlayerManager;
+import Qwevum.television.music.lavaplayer.TrackRange;
 import Qwevum.television.util.Urls;
 
 import java.util.List;
@@ -13,7 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class PlayCommand implements ICommand {
-    private static final String USAGE = "`!play <link or search>` or `!play <yt:|sc:|sp:|am:> <search>`";
+    private static final String USAGE = "`" + Config.prefix() + "play <link or search>` or `" + Config.prefix() + "play <yt:|sc:|sp:|am:> <search>`";
     // "sp: never gonna give you up" picks where to search; the colon keeps titles like "am i wrong" a normal search
     private static final Pattern SOURCE_PREFIX = Pattern.compile("^(\\w+):\\s*(.*)$", Pattern.DOTALL);
 
@@ -22,6 +24,33 @@ public class PlayCommand implements ICommand {
             "sc", "scsearch:", "soundcloud", "scsearch:",
             "sp", "spsearch:", "spotify", "spsearch:",
             "am", "amsearch:", "apple", "amsearch:", "applemusic", "amsearch:");
+
+    /** Whether songs go to the front of the queue, for {@code !playnext}. */
+    private final boolean next;
+
+    public PlayCommand() {
+        this(false);
+    }
+
+    protected PlayCommand(boolean next) {
+        this.next = next;
+    }
+
+    /** What to play, and for a playlist link, which of its songs. */
+    record Request(List<String> words, TrackRange range) {}
+
+    /** Splits "!play <playlist link> 13-30" into the link and the range. Anything else has no range. */
+    static Request split(List<String> args) {
+        if (args.size() >= 2 && Urls.isHttpUrl(args.get(0))) {
+            final TrackRange range = TrackRange.parse(String.join(" ", args.subList(1, args.size())));
+
+            if (range != null) {
+                return new Request(List.of(args.get(0)), range);
+            }
+        }
+
+        return new Request(args, null);
+    }
 
     @Override
     public void handle(CommandContext ctx) {
@@ -38,10 +67,11 @@ public class PlayCommand implements ICommand {
         final PlayerManager playerManager = PlayerManager.getInstance();
         // SoundCloud streams currently fail in LavaPlayer (it can't decode their new AAC format), so plain
         // searches use YouTube whenever it works
-        final String identifier = toIdentifier(ctx.getArgs(), playerManager.isYoutubeReady() ? "ytsearch:" : "scsearch:");
+        final Request request = split(ctx.getArgs());
+        final String identifier = toIdentifier(request.words(), playerManager.isYoutubeReady() ? "ytsearch:" : "scsearch:");
 
         if (identifier == null) {
-            ctx.getChannel().sendMessageEmbeds(MusicEmbeds.error("Tell me what to search for, like `!play yt: never gonna give you up`")).queue();
+            ctx.getChannel().sendMessageEmbeds(MusicEmbeds.error("Tell me what to search for, like `" + Config.prefix() + "play yt: never gonna give you up`")).queue();
             return;
         }
 
@@ -59,7 +89,8 @@ public class PlayCommand implements ICommand {
             return;
         }
 
-        playerManager.loadAndPlay(ctx.getChannel(), ctx.getGuild(), identifier, ctx.getAuthor().getIdLong());
+        playerManager.loadAndPlay(ctx.getChannel(), ctx.getGuild(), identifier, ctx.getAuthor().getIdLong(),
+                new PlayerManager.PlayOptions(this.next, request.range(), null));
     }
 
     /**
@@ -93,7 +124,8 @@ public class PlayCommand implements ICommand {
     @Override
     public String getHelp() {
         return "Plays a song, playlist or album from YouTube, SoundCloud, Spotify or Apple Music, or searches YouTube. If I'm not in a voice channel, I join yours.\n"
-                + "Start a search with `yt:` (YouTube), `sc:` (SoundCloud), `sp:` (Spotify) or `am:` (Apple Music) to pick where to search.";
+                + "Start a search with `yt:` (YouTube), `sc:` (SoundCloud), `sp:` (Spotify) or `am:` (Apple Music) to pick where to search.\n"
+                + "After a playlist link, add `13-30` to queue only songs 13 to 30, or `5` to start from song 5.";
     }
 
     @Override
@@ -108,11 +140,12 @@ public class PlayCommand implements ICommand {
 
     @Override
     public List<String> getUsage() {
-        return List.of("play <link or search>", "play <yt:|sc:|sp:|am:> <search>");
+        return List.of("play <link or search>", "play <yt:|sc:|sp:|am:> <search>", "play <playlist link> <from>-<to>");
     }
 
     @Override
     public List<String> getExamples() {
-        return List.of("play never gonna give you up", "play am: blinding lights", "play https://open.spotify.com/track/...");
+        return List.of("play never gonna give you up", "play am: blinding lights", "play https://open.spotify.com/track/...",
+                "play https://youtube.com/playlist?list=... 13-30");
     }
 }
