@@ -58,6 +58,7 @@ class HelpCommandTest {
         assertEquals(List.of(
                 HelpCategory.PLAYING.heading(),
                 HelpCategory.QUEUE.heading(),
+                HelpCategory.SONG_INFO.heading(),
                 "🎛️ Music features",
                 HelpCategory.FUN.heading(),
                 HelpCategory.SETTINGS.heading(),

@@ -11,7 +11,6 @@ import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 
 import java.time.Duration;
 import java.util.Arrays;
-import java.util.List;
 import java.util.OptionalLong;
 import java.util.concurrent.TimeUnit;
 
@@ -58,8 +57,8 @@ public final class SongRequests {
         }
 
         final PlayerManager playerManager = PlayerManager.getInstance();
-        final List<String> words = Arrays.asList(text.split("\\s+"));
-        final String identifier = PlayCommand.toIdentifier(words, playerManager.isYoutubeReady() ? "ytsearch:" : "scsearch:");
+        final PlayCommand.Request request = PlayCommand.split(Arrays.asList(text.split("\\s+")));
+        final String identifier = PlayCommand.toIdentifier(request.words(), playerManager.isYoutubeReady() ? "ytsearch:" : "scsearch:");
 
         if (identifier == null) {
             reply(channel, MusicEmbeds.error(event.getAuthor().getAsMention() + ", tell me what to search for after the colon."));
@@ -78,7 +77,8 @@ public final class SongRequests {
             return true;
         }
 
-        playerManager.loadAndPlay(channel, guild, identifier, event.getAuthor().getIdLong(), REPLY_LIFETIME);
+        playerManager.loadAndPlay(channel, guild, identifier, event.getAuthor().getIdLong(),
+                new PlayerManager.PlayOptions(false, request.range(), REPLY_LIFETIME));
         return true;
     }
 

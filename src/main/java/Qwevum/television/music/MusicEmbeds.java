@@ -1,5 +1,6 @@
 package Qwevum.television.music;
 
+import Qwevum.television.Config;
 import Qwevum.television.music.lavaplayer.GuildMusicManager;
 import Qwevum.television.util.TimeFormat;
 import Qwevum.television.util.Urls;
@@ -51,7 +52,7 @@ public final class MusicEmbeds {
         final EmbedBuilder embed = base().setAuthor("Music Queue");
 
         if (current == null && tracks.isEmpty()) {
-            return embed.setDescription("The queue is empty. Add a song with `!play`.").build();
+            return embed.setDescription("The queue is empty. Add a song with `" + Config.prefix() + "play`.").build();
         }
 
         final StringBuilder description = new StringBuilder();

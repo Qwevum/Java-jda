@@ -2,6 +2,7 @@ package Qwevum.television.music.lavaplayer;
 
 import Qwevum.television.Config;
 import Qwevum.television.music.MusicEmbeds;
+import Qwevum.television.music.saved.SavedTrack;
 import com.github.topi314.lavasrc.applemusic.AppleMusicSourceManager;
 import com.github.topi314.lavasrc.mirror.DefaultMirroringAudioTrackResolver;
 import com.github.topi314.lavasrc.spotify.SpotifySourceManager;
@@ -11,8 +12,11 @@ import com.sedmelluq.discord.lavaplayer.player.DefaultAudioPlayerManager;
 import com.sedmelluq.discord.lavaplayer.source.AudioSourceManager;
 import com.sedmelluq.discord.lavaplayer.source.AudioSourceManagers;
 import com.sedmelluq.discord.lavaplayer.tools.FriendlyException;
+import com.sedmelluq.discord.lavaplayer.tools.io.MessageInput;
+import com.sedmelluq.discord.lavaplayer.tools.io.MessageOutput;
 import com.sedmelluq.discord.lavaplayer.track.AudioPlaylist;
 import com.sedmelluq.discord.lavaplayer.track.AudioTrack;
+import com.sedmelluq.discord.lavaplayer.track.DecodedTrackHolder;
 import dev.lavalink.youtube.YoutubeAudioSourceManager;
 import dev.lavalink.youtube.clients.AndroidVrWithThumbnail;
 import dev.lavalink.youtube.clients.ClientOptions;
@@ -28,9 +32,15 @@ import net.dv8tion.jda.api.utils.MarkdownSanitizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -152,16 +162,26 @@ public class PlayerManager {
         });
     }
 
-    public void loadAndPlay(MessageChannel channel, Guild guild, String trackUrl, long requesterId) {
-        loadAndPlay(channel, guild, trackUrl, requesterId, null);
+    /**
+     * How to queue what's loaded.
+     *
+     * @param next          put it at the front of the queue instead of the end
+     * @param range         for a playlist, which of its songs to queue; null for all of them
+     * @param replyLifetime delete the "added" and error replies after this long, which keeps a song request
+     *                      channel tidy; null to keep them
+     */
+    public record PlayOptions(boolean next, TrackRange range, Duration replyLifetime) {
+        public static final PlayOptions DEFAULT = new PlayOptions(false, null, null);
     }
 
-    /**
-     * Loads a link or search and queues it. With a {@code replyLifetime}, the "added" and error replies delete
-     * themselves after that long, which keeps a song request channel tidy.
-     */
-    public void loadAndPlay(MessageChannel channel, Guild guild, String trackUrl, long requesterId, Duration replyLifetime) {
+    public void loadAndPlay(MessageChannel channel, Guild guild, String trackUrl, long requesterId) {
+        loadAndPlay(channel, guild, trackUrl, requesterId, PlayOptions.DEFAULT);
+    }
+
+    /** Loads a link or search and queues it. */
+    public void loadAndPlay(MessageChannel channel, Guild guild, String trackUrl, long requesterId, PlayOptions options) {
         final GuildMusicManager musicManager = this.getMusicManager(guild);
+        final Duration replyLifetime = options.replyLifetime();
         final Consumer<MessageEmbed> reply = (embed) -> channel.sendMessageEmbeds(embed).queue((sent) -> {
             if (replyLifetime != null) {
                 sent.delete().queueAfter(replyLifetime.toMillis(), TimeUnit.MILLISECONDS, null, (error) -> {});
@@ -192,16 +212,24 @@ public class PlayerManager {
                     return;
                 }
 
-                reply.accept(MusicEmbeds.base()
-                        .setAuthor("Added playlist to queue")
-                        .setDescription(String.format("Added `%d` tracks from **%s**",
-                                tracks.size(), MarkdownSanitizer.escape(playlist.getName())))
-                        .build());
+                final TrackRange range = options.range();
+                final List<AudioTrack> chosen = range == null ? tracks : range.apply(tracks);
+                final String name = MarkdownSanitizer.escape(playlist.getName());
 
-                for (final AudioTrack track : tracks) {
-                    track.setUserData(requesterId);
-                    musicManager.scheduler.queue(track);
+                if (chosen.isEmpty()) {
+                    reply.accept(MusicEmbeds.error("**" + name + "** only has `" + tracks.size()
+                            + "` songs, so there's nothing to play at " + range.describe() + "."));
+                    return;
                 }
+
+                chosen.forEach((track) -> track.setUserData(requesterId));
+                musicManager.scheduler.queueAll(new ArrayList<>(chosen), options.next());
+
+                reply.accept(MusicEmbeds.base()
+                        .setAuthor(options.next() ? "Added playlist to the front of the queue" : "Added playlist to queue")
+                        .setDescription(String.format("Added `%d` tracks from **%s**%s", chosen.size(), name,
+                                range == null ? "" : " (" + range.describe() + ")"))
+                        .build());
 
                 musicManager.panel.refresh();
             }
@@ -220,13 +248,126 @@ public class PlayerManager {
             private void add(AudioTrack track) {
                 track.setUserData(requesterId);
 
+                final boolean started = options.next()
+                        ? musicManager.scheduler.queueNext(track)
+                        : musicManager.scheduler.queue(track);
+
                 // A track that starts right away gets the music panel instead of an "added" message
-                if (!musicManager.scheduler.queue(track)) {
-                    reply.accept(MusicEmbeds.added(track, musicManager.scheduler.queue.size()));
+                if (!started) {
+                    reply.accept(MusicEmbeds.added(track, options.next() ? 1 : musicManager.scheduler.queue.size()));
                     musicManager.panel.refresh();
                 }
             }
         });
+    }
+
+    /** Every server's music, including servers where nothing is playing. */
+    public Collection<GuildMusicManager> musicManagers() {
+        return List.copyOf(this.musicManagers.values());
+    }
+
+    /** The song playing in each server that has one. */
+    public List<AudioTrack> playingTracks() {
+        return this.musicManagers.values().stream()
+                .map((musicManager) -> musicManager.audioPlayer.getPlayingTrack())
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    /** A track in a form that can be written to a file and played again later. */
+    public SavedTrack save(AudioTrack track) {
+        String encoded = null;
+
+        try {
+            final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            final MessageOutput output = new MessageOutput(bytes);
+
+            this.audioPlayerManager.encodeTrack(output, track);
+            output.finish();
+            encoded = Base64.getEncoder().encodeToString(bytes.toByteArray());
+        } catch (Exception e) {
+            // Its source can't save tracks; the link is used instead
+            LOGGER.debug("Couldn't encode {}", track.getIdentifier(), e);
+        }
+
+        final var info = track.getInfo();
+        return new SavedTrack(encoded, info.uri, info.title, info.author, info.isStream ? 0 : track.getDuration(),
+                track.getUserData() instanceof Long requester ? requester : null);
+    }
+
+    /**
+     * Turns saved songs back into tracks, in the same order, crediting each to its saved requester. Songs that
+     * can't be read are looked up by their link; those that still can't be loaded are left out.
+     */
+    public CompletableFuture<List<AudioTrack>> restore(GuildMusicManager musicManager, List<SavedTrack> saved) {
+        final List<CompletableFuture<AudioTrack>> loading = new ArrayList<>();
+
+        for (SavedTrack song : saved) {
+            final AudioTrack decoded = decode(song.encoded());
+            final CompletableFuture<AudioTrack> track = decoded != null
+                    ? CompletableFuture.completedFuture(decoded)
+                    : lookUp(musicManager, song.uri());
+
+            loading.add(track.thenApply((loaded) -> {
+                if (loaded != null) {
+                    loaded.setUserData(song.requester());
+                }
+                return loaded;
+            }));
+        }
+
+        return CompletableFuture.allOf(loading.toArray(CompletableFuture[]::new))
+                .thenApply((unused) -> loading.stream().map(CompletableFuture::join).filter(Objects::nonNull).toList());
+    }
+
+    private AudioTrack decode(String encoded) {
+        if (encoded == null) {
+            return null;
+        }
+
+        try {
+            final DecodedTrackHolder holder = this.audioPlayerManager.decodeTrack(
+                    new MessageInput(new ByteArrayInputStream(Base64.getDecoder().decode(encoded))));
+            return holder == null ? null : holder.decodedTrack;
+        } catch (Exception e) {
+            LOGGER.debug("Couldn't decode a saved track", e);
+            return null;
+        }
+    }
+
+    /** Loads a single song by its link, or completes with null if it can't be loaded. */
+    private CompletableFuture<AudioTrack> lookUp(GuildMusicManager musicManager, String uri) {
+        final CompletableFuture<AudioTrack> result = new CompletableFuture<>();
+
+        if (uri == null) {
+            result.complete(null);
+            return result;
+        }
+
+        this.audioPlayerManager.loadItemOrdered(musicManager, uri, new AudioLoadResultHandler() {
+            @Override
+            public void trackLoaded(AudioTrack track) {
+                result.complete(track);
+            }
+
+            @Override
+            public void playlistLoaded(AudioPlaylist playlist) {
+                result.complete(playlist.getSelectedTrack() != null ? playlist.getSelectedTrack()
+                        : playlist.getTracks().isEmpty() ? null : playlist.getTracks().get(0));
+            }
+
+            @Override
+            public void noMatches() {
+                result.complete(null);
+            }
+
+            @Override
+            public void loadFailed(FriendlyException exception) {
+                result.complete(null);
+            }
+        });
+
+        return result;
     }
 
     public void shutdown() {

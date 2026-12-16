@@ -4,6 +4,7 @@ package Qwevum.television.command;
 public enum HelpCategory {
     PLAYING("🎵", "Playing music"),
     QUEUE("📜", "Queue"),
+    SONG_INFO("🎤", "Song info"),
     FUN("🎲", "Fun"),
     SETTINGS("⚙️", "Server settings (changing them needs Manage Server)"),
     INFO("🛠️", "Bot info"),

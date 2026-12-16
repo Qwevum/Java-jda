@@ -1,6 +1,8 @@
 package Qwevum.television.music.lavaplayer;
 
+import Qwevum.television.Config;
 import Qwevum.television.music.MusicEmbeds;
+import Qwevum.television.music.saved.MusicSessions;
 import com.sedmelluq.discord.lavaplayer.player.AudioLoadResultHandler;
 import com.sedmelluq.discord.lavaplayer.player.AudioPlayer;
 import com.sedmelluq.discord.lavaplayer.player.AudioPlayerManager;
@@ -32,7 +34,7 @@ public class TrackScheduler extends AudioEventAdapter {
 
     public final AudioPlayer player;
     public final BlockingDeque<AudioTrack> queue = new LinkedBlockingDeque<>();
-    public volatile boolean repeating = false;
+    public volatile LoopMode loop = LoopMode.OFF;
     public volatile boolean autoPlay = false;
 
     private final GuildMusicManager musicManager;
@@ -60,10 +62,100 @@ public class TrackScheduler extends AudioEventAdapter {
         return false;
     }
 
+    /** Plays the track right away when nothing is playing, otherwise puts it at the front of the queue. */
+    public boolean queueNext(AudioTrack track) {
+        if (this.player.startTrack(track, true)) {
+            return true;
+        }
+
+        this.queue.addFirst(track);
+        return false;
+    }
+
+    /**
+     * Queues tracks in order, at the end or (with {@code next}) at the front, starting the first one if nothing
+     * is playing. Returns true if one of them started.
+     */
+    public boolean queueAll(List<AudioTrack> tracks, boolean next) {
+        if (tracks.isEmpty()) {
+            return false;
+        }
+
+        final boolean started = this.player.startTrack(tracks.get(0), true);
+        final List<AudioTrack> rest = started ? tracks.subList(1, tracks.size()) : tracks;
+
+        if (next) {
+            for (int i = rest.size() - 1; i >= 0; i--) {
+                this.queue.addFirst(rest.get(i));
+            }
+        } else {
+            this.queue.addAll(rest);
+        }
+
+        return started;
+    }
+
     /** Moves on to the next queued track, or AutoPlay's pick when the queue is empty. */
     public void skip() {
-        this.fallingBack = null;
         final AudioTrack current = this.player.getPlayingTrack();
+
+        // With the whole queue looping, a skipped song still comes round again
+        if (this.loop == LoopMode.QUEUE && current != null) {
+            this.queue.offer(copy(current));
+        }
+
+        advance(current);
+    }
+
+    /**
+     * Jumps to the queued track at a 1-based position, as !queue numbers them. The tracks before it are dropped,
+     * or sent to the back while the queue loops. Returns the track, or null if there is none at that position.
+     */
+    public AudioTrack skipTo(int position) {
+        final AudioTrack current = this.player.getPlayingTrack();
+        final AudioTrack target;
+
+        synchronized (this.queue) {
+            final List<AudioTrack> tracks = new ArrayList<>();
+
+            this.queue.drainTo(tracks);
+
+            if (position < 1 || position > tracks.size()) {
+                this.queue.addAll(tracks);
+                return null;
+            }
+
+            final List<AudioTrack> reordered = reorderForSkip(tracks, position,
+                    this.loop == LoopMode.QUEUE && current != null ? copy(current) : null, this.loop == LoopMode.QUEUE);
+
+            target = reordered.get(0);
+            this.queue.addAll(reordered);
+        }
+
+        advance(current);
+        return target;
+    }
+
+    /**
+     * The queue after jumping to a 1-based position: the target first, then the tracks after it. While the queue
+     * loops, the current track and then the skipped tracks go to the back; otherwise they're dropped.
+     */
+    static <T> List<T> reorderForSkip(List<T> queue, int position, T current, boolean loopQueue) {
+        final List<T> reordered = new ArrayList<>(queue.subList(position - 1, queue.size()));
+
+        if (loopQueue) {
+            if (current != null) {
+                reordered.add(current);
+            }
+
+            reordered.addAll(queue.subList(0, position - 1));
+        }
+
+        return reordered;
+    }
+
+    private void advance(AudioTrack current) {
+        this.fallingBack = null;
         final AudioTrack next = this.queue.poll();
 
         if (next != null) {
@@ -93,6 +185,11 @@ public class TrackScheduler extends AudioEventAdapter {
             return true;
         }
 
+        // While the queue loops, the earlier song was also sent to the back when it ended; don't play it twice
+        if (this.loop == LoopMode.QUEUE) {
+            removeLastCopy(previous);
+        }
+
         if (current != null) {
             this.queue.addFirst(copy(current));
             // Replacing the current track would otherwise put it straight back into the history
@@ -101,6 +198,17 @@ public class TrackScheduler extends AudioEventAdapter {
 
         this.player.startTrack(copy(previous), false);
         return true;
+    }
+
+    private void removeLastCopy(AudioTrack track) {
+        final Iterator<AudioTrack> newestFirst = this.queue.descendingIterator();
+
+        while (newestFirst.hasNext()) {
+            if (newestFirst.next().getIdentifier().equals(track.getIdentifier())) {
+                newestFirst.remove();
+                return;
+            }
+        }
     }
 
     /** Shuffles the queue and returns how many tracks it holds. */
@@ -182,7 +290,7 @@ public class TrackScheduler extends AudioEventAdapter {
     /** Stops playback and resets the queue and player settings. The history is kept, for !history and the Back button. */
     public void clear() {
         this.fallingBack = null;
-        this.repeating = false;
+        this.loop = LoopMode.OFF;
         this.autoPlay = false;
         this.queue.clear();
         this.player.setPaused(false);
@@ -201,6 +309,12 @@ public class TrackScheduler extends AudioEventAdapter {
     @Override
     public void onTrackStart(AudioPlayer player, AudioTrack track) {
         this.musicManager.panel.show(track);
+        changed();
+    }
+
+    /** Tells the restart save that the music changed. */
+    public void changed() {
+        MusicSessions.changed();
     }
 
     @Override
@@ -239,9 +353,15 @@ public class TrackScheduler extends AudioEventAdapter {
         }
 
         // Repeating a song that can't play would retry it forever
-        if (this.repeating && endReason != AudioTrackEndReason.LOAD_FAILED) {
-            this.player.startTrack(copy(track), false);
-            return;
+        if (endReason != AudioTrackEndReason.LOAD_FAILED) {
+            if (this.loop == LoopMode.SONG) {
+                this.player.startTrack(copy(track), false);
+                return;
+            }
+
+            if (this.loop == LoopMode.QUEUE) {
+                this.queue.offer(copy(track));
+            }
         }
 
         playNext(track);
@@ -315,7 +435,7 @@ public class TrackScheduler extends AudioEventAdapter {
         if (this.autoPlay && lastTrack != null) {
             autoPlay(lastTrack);
         } else {
-            this.musicManager.panel.finish("The queue has finished. Add more songs with `!play`.");
+            this.musicManager.panel.finish("The queue has finished. Add more songs with `" + Config.prefix() + "play`.");
         }
     }
 

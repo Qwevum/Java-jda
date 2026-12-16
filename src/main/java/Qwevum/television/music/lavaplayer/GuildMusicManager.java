@@ -12,9 +12,12 @@ public class GuildMusicManager {
 
     public final MusicPanel panel;
 
+    public final long guildId;
+
     private final AudioPlayerSendHandler sendHandler;
 
     public GuildMusicManager(AudioPlayerManager manager, Guild guild) {
+        this.guildId = guild.getIdLong();
         this.audioPlayer = manager.createPlayer();
         this.panel = new MusicPanel(this, guild.getJDA());
         this.scheduler = new TrackScheduler(this, manager);
@@ -26,6 +29,7 @@ public class GuildMusicManager {
     public void stop(String reason) {
         this.scheduler.clear();
         this.panel.finish(reason);
+        this.scheduler.changed();
     }
 
     public AudioPlayerSendHandler getSendHandler() {

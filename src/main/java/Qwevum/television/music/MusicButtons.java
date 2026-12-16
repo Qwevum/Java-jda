@@ -29,9 +29,29 @@ public final class MusicButtons {
             return;
         }
 
-        if (action.equals("playlist")) {
-            event.replyEmbeds(MusicEmbeds.queue(musicManager)).setEphemeral(true).queue();
-            return;
+        // Anyone can look at these, even from outside the voice channel; the answer is only shown to them
+        switch (action) {
+            case "playlist" -> {
+                event.replyEmbeds(MusicEmbeds.queue(musicManager)).setEphemeral(true).queue();
+                return;
+            }
+            case "lyrics" -> {
+                LyricsCommand.showForPanel(event, musicManager.audioPlayer.getPlayingTrack());
+                return;
+            }
+            case "grab" -> {
+                final AudioTrack playing = musicManager.audioPlayer.getPlayingTrack();
+
+                if (playing == null) {
+                    reject(event, "There is no track playing currently.");
+                } else {
+                    GrabCommand.sendFromPanel(event, playing);
+                }
+                return;
+            }
+            default -> {
+                // The rest change the music, below
+            }
         }
 
         final String problem = VoiceChecks.sameChannelProblem(guild.getSelfMember(), event.getMember());
@@ -53,7 +73,7 @@ public final class MusicButtons {
             case "down" -> player.setVolume(Math.max(0, player.getVolume() - MusicPanel.VOLUME_STEP));
             case "up" -> player.setVolume(Math.min(MusicPanel.MAX_VOLUME, player.getVolume() + MusicPanel.VOLUME_STEP));
             case "pause" -> player.setPaused(!player.isPaused());
-            case "loop" -> musicManager.scheduler.repeating = !musicManager.scheduler.repeating;
+            case "loop" -> musicManager.scheduler.loop = musicManager.scheduler.loop.next();
             case "autoplay" -> musicManager.scheduler.autoPlay = !musicManager.scheduler.autoPlay;
             case "shuffle" -> {
                 if (musicManager.scheduler.shuffle() < 2) {

@@ -87,4 +87,20 @@ class GuildSettingsTest {
 
         assertEquals(OptionalLong.empty(), GuildSettings.load(file).musicChannel(SERVER));
     }
+
+    @Test
+    void alwaysOnSurvivesARestart() throws Exception {
+        Path file = dir.resolve("settings.json");
+        GuildSettings settings = GuildSettings.load(file);
+
+        assertFalse(settings.isAlwaysOn(SERVER));
+        settings.setAlwaysOn(SERVER, true);
+
+        GuildSettings reloaded = GuildSettings.load(file);
+        assertTrue(reloaded.isAlwaysOn(SERVER));
+        assertFalse(reloaded.isAlwaysOn(OTHER_SERVER));
+
+        reloaded.setAlwaysOn(SERVER, false);
+        assertFalse(GuildSettings.load(file).isAlwaysOn(SERVER));
+    }
 }

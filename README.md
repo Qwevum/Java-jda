@@ -1,9 +1,10 @@
 # 📺 Television Discord Bot
 
 **Television** is a Discord bot built in Java with [JDA](https://github.com/discord-jda/JDA). It plays music in
-voice channels from YouTube, Spotify, Apple Music and more, with a button panel, AutoPlay and a song request
-channel where people just type a song name. It also runs trivia games, posts jokes and memes, and welcomes
-new members.
+voice channels from YouTube, Spotify, Apple Music and more, with a button panel, AutoPlay, lyrics, saved
+server playlists, a song request channel where people just type a song name, and 24/7 mode. It picks the
+music back up where it left off after a restart. It also runs trivia games, posts jokes and memes, and
+welcomes new members.
 
 Type `!help` in Discord to see everything the bot can do, or `!help <command>` to see how to use a command,
 with examples.
@@ -15,12 +16,14 @@ with examples.
 ### 🎵 Playing music
 - `!play <link or search>` – Plays a song, playlist or album, or searches YouTube. If the bot isn't in a
   voice channel, it joins yours. Pick where to search with `yt:` (YouTube), `sc:` (SoundCloud), `sp:` (Spotify)
-  or `am:` (Apple Music), e.g. `!play am: blinding lights`
-- `!nowplaying` – Moves the music panel for the current song to the bottom of the chat
+  or `am:` (Apple Music), e.g. `!play am: blinding lights`. After a playlist link, add `13-30` to queue only
+  songs 13 to 30, or `5` to start from song 5
+- `!playnext <link or search>` (`!pn`) – Like `!play`, but puts the song or playlist at the front of the queue
 - `!skip` – Skips to the next song
 - `!seek <time>` – Jumps to a time in the current song: `!seek 1:30`, or `!seek +30` / `!seek -10` to jump forward or back
 - `!volume [0-150]` – Shows or sets the volume
-- `!repeat` – Turns repeat on or off for the current song
+- `!loop [off|song|queue]` – Loops nothing, the current song, or the whole queue. With no word it moves to the next mode
+- `!repeat` – Turns song loop on or off (a shortcut for `!loop song`)
 - `!stop` – Stops the music and empties the queue
 - `!join` / `!leave` – Joins or leaves your voice channel. You usually don't need `!join`: `!play` and the
   song request channel join by themselves
@@ -29,13 +32,25 @@ with examples.
 - `!queue` – Shows the songs waiting to play, numbered
 - `!remove <number>` – Takes a song out of the queue, using its number from `!queue`
 - `!move <from> <to>` – Moves a song to another place in the queue, e.g. `!move 5 1` to play song 5 next
+- `!skipto <number>` (`!jump`) – Jumps to a song in the queue, skipping the ones before it
+- `!shuffle` – Shuffles the queue
 - `!clear` – Empties the queue but keeps the current song playing
+- `!playlist save|play|list|show|delete <name>` (`!pl`) – Saves the current song and queue as a server
+  playlist and plays it again later. Each server keeps up to 25 playlists of 200 songs. Only the person
+  who saved a playlist, or someone with Manage Server, can replace or delete it
+
+### 🎤 Song info
+- `!lyrics [song]` (`!ly`) – Shows the current song's lyrics, or another song's, from [LRCLIB](https://lrclib.net),
+  with buttons to turn the pages
+- `!grab` (`!save`) – Sends you the current song in a DM, so you can find it later
+- `!nowplaying` – Moves the music panel for the current song to the bottom of the chat
 - `!history` – Shows the last 25 songs played, newest first, and who asked for each (kept after `!stop`)
 
 ### 🎛️ Music features
 - **Music panel:** whenever a song starts, the bot posts an embed showing who requested it, how long it is
-  and who made it, with buttons for volume down/up, back, pause/resume, skip, shuffle, loop, stop, AutoPlay
-  and the playlist. Only people in the bot's voice channel can use the buttons.
+  and who made it, with buttons for volume down/up, back, pause/resume, skip, shuffle, loop (off, song,
+  queue), stop, AutoPlay and the playlist. Only people in the bot's voice channel can use those. Anyone can
+  use 🎤 **Lyrics** (shown only to them) and 📌 **Save song** (sends the song to their DMs), so the chat stays clean.
 - **AutoPlay:** when the queue runs out, the bot keeps playing similar songs from the last song's YouTube
   Mix, like YouTube Music's radio or Spotify's autoplay.
 - **Song request channel:** in the channel set with `!musicchannel`, any message that isn't a command is
@@ -44,6 +59,10 @@ with examples.
   keeps the music panel.
 - **Leaves empty channels:** if everyone leaves the bot's voice channel, it pauses the music. If someone
   comes back within 3 minutes it carries on playing; otherwise it leaves. Other bots don't count as listeners.
+  With `!247 on` it stays in the channel instead.
+- **Picks up after a restart:** the bot saves each server's voice channel, song (and how far into it),
+  queue, volume, loop and AutoPlay in `data/music-sessions.json`. When it starts again, it rejoins and
+  carries on, as long as someone is still in the channel (or 24/7 is on).
 
 **Where the music comes from:** Spotify and Apple Music songs play from their YouTube match, found by the
 song's ISRC code. Other direct links like Bandcamp or `.mp3` URLs also work. SoundCloud streams currently
@@ -56,7 +75,6 @@ songs play from their YouTube match when there is one. That's an upstream proble
 - `!joke` – A random, server-friendly joke ([JokeAPI](https://jokeapi.dev) with safe mode on). Punchlines are hidden behind a spoiler
 - `!meme [subreddit]` – A random meme ([meme-api.com](https://meme-api.com)), optionally from a subreddit like
   `!meme wholesomememes`. NSFW and spoiler posts are skipped
-- `!webhook <message>` – Reposts your message through a webhook with your name and avatar (needs `WEBHOOK_URL`, see below)
 
 ### ⚙️ Server settings
 Anyone can see these settings; changing them needs the **Manage Server** permission.
@@ -64,6 +82,8 @@ Anyone can see these settings; changing them needs the **Manage Server** permiss
   `!welcome #channel`, `!welcome off`, or `!welcome reset` to go back to the default (a channel named `#general`)
 - `!musicchannel` – Shows the song request channel. Set it with `!musicchannel here`,
   `!musicchannel #channel` or `!musicchannel off`
+- `!247` – Shows 24/7 mode. With `!247 on` the bot stays in its voice channel when everyone leaves (the
+  music still pauses until someone returns) and rejoins it after a restart. `!247 off` turns it back off
 
 ### 🛠️ Bot info
 - `!help [command]` – Shows what the bot can do, grouped by topic. `!help <command>` shows how to use one
@@ -97,8 +117,7 @@ The invite asks for only what the bot uses:
 purpose: granted there, it would let the bot delete messages in every channel. `!musicchannel` reminds you
 if it's missing.
 
-The bot never needs Administrator. `!webhook` uses a webhook you create yourself, so the bot doesn't need
-Manage Webhooks either.
+The bot never needs Administrator or Manage Webhooks.
 
 If the bot was added before these permissions were set, an admin can tick the missing ones on the bot's
 role in Server Settings → Roles, or add the bot again with the link above.
@@ -137,12 +156,12 @@ PREFIX=!
 OWNER_ID=your-discord-user-id
 
 # Optional
-#WEBHOOK_URL=
 #SPOTIFY_CLIENT_ID=
 #SPOTIFY_CLIENT_SECRET=
 #YOUTUBE_OAUTH=
 #ALERT_WEBHOOK_URL=
 #HEARTBEAT_URL=
+#LYRICS_CONTACT=
 ```
 
 Only `TOKEN` is required. `.env.example` explains every key; the optional ones are covered below and in
@@ -155,19 +174,6 @@ cleanly. `!shutdown` isn't listed in `!help`.
 **Never share your `.env` file or commit it.** It is already listed in `.gitignore`.
 The values can also be provided as normal environment variables instead.
 
-**Webhook (optional, for `!webhook`):** a webhook URL lets anyone who has it post to that channel, so
-treat it like a password: keep it only in `.env`, never in the README, code or screenshots.
-1. In Discord, open the channel's **Edit Channel** (gear icon) → **Integrations** → **Webhooks**.
-   You need the **Manage Webhooks** permission.
-2. Click **New Webhook**, give it a name, and check it points at the channel you want.
-3. Click **Copy Webhook URL** and paste it after `WEBHOOK_URL=` in your `.env` file.
-4. Restart the bot, then try `!webhook hello` in any channel. The message appears in the webhook's
-   channel with your name and avatar.
-
-If a webhook URL ever leaks (posted publicly or committed to git), go back to **Integrations** →
-**Webhooks**, **Delete Webhook**, then create a new one and update `.env`. Deleting it is the only way
-to make the old URL stop working; removing it from a file doesn't, because git history keeps old versions.
-
 **Spotify search (optional):** Spotify links work out of the box, but `!play sp: <search>` needs a free
 app from the [Spotify developer dashboard](https://developer.spotify.com/dashboard). Put its client ID
 and secret in `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`.
@@ -177,6 +183,15 @@ providers' servers are often blocked by YouTube ("Sign in to confirm you're not 
 link a spare Google account (YouTube may limit accounts used by bots): set `YOUTUBE_OAUTH=new`, start
 the bot, enter the code it prints at <https://www.google.com/device>, then replace `new` with the
 refresh token it prints.
+
+**Lyrics contact (optional):** `!lyrics` uses the free [LRCLIB](https://lrclib.net) API, which asks apps
+to say who they are. The bot sends "Television Discord bot" on its own. If you set `LYRICS_CONTACT` to a
+link or email (for example your fork's GitHub page), it's added so LRCLIB can reach you if your bot causes
+problems. Leave it out to send nothing about you.
+
+**Saved data:** the bot keeps its state in a `data/` folder next to the jar: `guild-settings.json`
+(welcome and song request channels, 24/7), `playlists.json` (saved playlists) and `music-sessions.json`
+(what was playing, for picking up after a restart). Back up `data/` if you move the bot.
 
 ### 3. Build
 ```bash
@@ -222,7 +237,10 @@ command can be edited, adding `-Xmx256M` before `-jar` keeps Java comfortably in
 ## 🔔 Monitoring and alerts (optional)
 
 Three independent pieces. Use a private channel (e.g. `#bot-alerts`) for all of them, and treat every
-webhook URL like a password: keep it in `.env` or GitHub's secrets, never in code.
+webhook URL like a password: keep it in `.env` or GitHub's secrets, never in code or screenshots. If one
+ever leaks (posted publicly or committed to git), open the channel's **Integrations** → **Webhooks**,
+**Delete Webhook**, then create a new one and update `.env`. Deleting it is the only way to make the old
+URL stop working; removing it from a file doesn't, because git history keeps old versions.
 
 **1. Error alerts from the bot.** Create a webhook in your alerts channel (Channel Settings →
 Integrations → Webhooks → New Webhook → Copy Webhook URL) and put it in `.env` as `ALERT_WEBHOOK_URL`.
@@ -263,11 +281,13 @@ src/main/java/Qwevum/television/
 │   ├── CommandContext.java  The message, channel, guild and args passed to a command
 │   └── commands/            Fun & utility commands
 ├── monitoring/              Discord error alerts and the uptime heartbeat
-├── settings/                Per-server settings saved in data/ (welcome and song request channels)
+├── settings/                Per-server settings saved in data/ (welcome and song request channels, 24/7)
 ├── music/                   Music commands, the music panel and the song request channel
 │   ├── DaveSupport.java     Sets up encrypted (DAVE) voice, which Discord requires
 │   ├── VoiceChecks.java     Shared voice channel checks, and joining the user's channel
-│   └── lavaplayer/          LavaPlayer glue: player per server, queue, audio sending
+│   ├── lavaplayer/          LavaPlayer glue: player per server, queue, loop modes, audio sending
+│   ├── lyrics/              LRCLIB lyrics lookup and title cleaning
+│   └── saved/               Saved playlists and picking up the music after a restart
 └── util/                    Small helpers (embeds, HTTP/JSON, time formatting, URLs)
 ```
 
@@ -279,6 +299,7 @@ src/main/java/Qwevum/television/
 - [LavaPlayer](https://github.com/lavalink-devs/lavaplayer) – Audio loading and playback
 - [youtube-source](https://github.com/lavalink-devs/youtube-source) – YouTube playback for LavaPlayer
 - [LavaSrc](https://github.com/topi314/LavaSrc) – Spotify and Apple Music support, played from their YouTube match
+- [LRCLIB](https://lrclib.net) – Free lyrics API used by `!lyrics`
 - [dotenv-java](https://github.com/cdimascio/dotenv-java) – `.env` file support
 - [Logback](https://logback.qos.ch/) – Logging
 - [Gradle](https://gradle.org/) with the [Shadow plugin](https://gradleup.com/shadow/) – Builds the single runnable jar

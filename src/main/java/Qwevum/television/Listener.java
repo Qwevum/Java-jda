@@ -4,8 +4,10 @@ import Qwevum.television.command.commands.TriviaCommand;
 import Qwevum.television.command.commands.WelcomeCommand;
 import Qwevum.television.monitoring.DiscordAlerts;
 import Qwevum.television.music.EmptyChannelWatcher;
+import Qwevum.television.music.LyricsCommand;
 import Qwevum.television.music.MusicButtons;
 import Qwevum.television.music.SongRequests;
+import Qwevum.television.music.saved.MusicSessions;
 import Qwevum.television.music.lavaplayer.PlayerManager;
 import Qwevum.television.settings.GuildSettings;
 import net.dv8tion.jda.api.entities.Guild;
@@ -30,11 +32,12 @@ public class Listener extends ListenerAdapter {
     private final GuildSettings settings;
     private final CommandManager manager;
     private final SongRequests songRequests;
-    private final EmptyChannelWatcher emptyChannelWatcher = new EmptyChannelWatcher();
+    private final EmptyChannelWatcher emptyChannelWatcher;
 
     public Listener(GuildSettings settings) {
         this.settings = settings;
-        this.manager = new CommandManager(settings);
+        this.emptyChannelWatcher = new EmptyChannelWatcher(settings);
+        this.manager = new CommandManager(settings, this.emptyChannelWatcher);
         this.songRequests = new SongRequests(settings);
     }
 
@@ -43,6 +46,8 @@ public class Listener extends ListenerAdapter {
         LOGGER.info("{} is ready in {} servers", event.getJDA().getSelfUser().getName(), event.getGuildTotalCount());
         DiscordAlerts.notice("🟢 **" + event.getJDA().getSelfUser().getName() + " is online** in "
                 + event.getGuildTotalCount() + " servers.");
+        // Rejoins voice channels and picks up the music from before a restart
+        MusicSessions.start(event.getJDA(), this.settings);
     }
 
     @Override
@@ -77,6 +82,7 @@ public class Listener extends ListenerAdapter {
         // Each handler ignores buttons that aren't its own
         MusicButtons.handle(event);
         TriviaCommand.handleButton(event);
+        LyricsCommand.handleButton(event);
     }
 
     @Override
@@ -93,6 +99,8 @@ public class Listener extends ListenerAdapter {
         if (raw.equalsIgnoreCase(prefix + "shutdown")
                 && user.getId().equals(Config.get("owner_id"))) {
             LOGGER.info("Shutdown requested by owner");
+            // Remember what was playing, so it picks up after the restart
+            MusicSessions.saveNow();
             event.getJDA().shutdown();
             PlayerManager.getInstance().shutdown();
             return;
